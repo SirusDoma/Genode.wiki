@@ -109,7 +109,7 @@ int main(int argc , char** argv)
 {
     auto myGame = MyAwesomeGame(
         "My Awesome Game",            // Title bar string
-        sf::VideoMode({1920, 1080 }), // sf::VideoMode to initialize the window
+        sf::VideoMode({1920, 1080}), // sf::VideoMode to initialize the window
         sf::View({0, 0, 1920, 1080}), // Default view of the application
         false                         // Fullscreen mode
     );
