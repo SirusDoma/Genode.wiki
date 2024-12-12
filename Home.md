@@ -31,6 +31,7 @@ This class represents your application class; it provides some simple lifecycle 
 
 ```cpp
 #include <Genode/System/Application.hpp>
+#include "MyAwesomeScene.hpp"
 
 class MyAwesomeGame : public Gx::Application
 {
@@ -95,6 +96,26 @@ protected:
 private:
     sf::Texture m_texture;
     Gx::Sprite m_sprite;
+}
+```
+
+### Running your application
+It is straightforward to run your game, simply instantiate your application with required parameters and call `Start()` function to start the game.
+
+```cpp
+#include "MyAwesomeGame.hpp"
+
+int main(int argc , char** argv)
+{
+    auto myGame = MyAwesomeGame(
+        "My Awesome Game",            // Title bar string
+        sf::VideoMode({1920, 1080 }), // sf::VideoMode to initialize the window
+        sf::View({0, 0, 1920, 1080}), // Default view of the application
+        false                         // Fullscreen mode
+    );
+
+    // Start is thread blocking function and it return exit code of the application propagated from `Shutdown()`
+    return myGame.Start();
 }
 ```
 
