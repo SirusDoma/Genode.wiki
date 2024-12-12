@@ -20,10 +20,10 @@ This interface represents an entity that can receive user input.
 This interface represents an entity that possesses a color.
 
 ### `Gx::Presentable`
-This interface represents an entity that can be presented on top of `Gx::Presentable::Parent`. For example, this interface can be used to implement UI Dialog/Modal-like behavior. This interface is not tied to graphical details and can also be utilized for other non-graphical implementations.
+This interface represents an entity that can be presented on top of `Gx::Presentable::Parent`. For example, this interface can be used to implement UI Dialog/Modal-like behavior. The interface is not tied to graphical details and can also be utilized for other non-graphical implementations.
 
 ## Creating your entity
-Like SFML, you can simply inherit one or more interfaces to create your entity. The following code illustrates an entity that can render, update, and listen to user input:
+Similar to how creating an entity works in SFML, you can simply implement one or more interfaces to create your entity. The following code illustrates an entity that can render, update, and listen to user input:
 
 ```cpp
 class MyEntity : public sf::Transformable, public Gx::Renderable, public Gx::Updatable, public Gx::Inputable
