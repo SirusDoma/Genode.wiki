@@ -143,15 +143,13 @@ surface.Render(animation);
 > Alternatively, you can attach the animation to another `Gx::Node` object and use that parent to apply the transformation.  
 > See `SceneGraph` documentation for more details.
 
-You can use `Stop()` and `Reset()` to stop and restart your animation, respectively. Calling one of these methods will trigger the animation callback.
+Call `Stop()` and `Reset()` to stop and restart your animation, respectively. Calling one of these methods will trigger the animation callback.
 ```cpp
 // Stop the animation. The last activated frame remains active
 animation.Stop();
 
 // Reset animation to initial state. The first frame will be activated
 animation.Reset();
-
-// 
 ```
 
 # Sprite Batch
