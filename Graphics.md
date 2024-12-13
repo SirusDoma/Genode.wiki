@@ -4,7 +4,7 @@ The Genode Graphics module is an extension of the SFML Graphics module. It works
 # Drawable Re-implementation
 Most of the drawable classes in SFML have been re-implemented in Genode. They behave and have functions similar to those of their SFML counterparts. However, entities in the Genode counterpart implement the `Gx::Node` class, allowing you to integrate with the `SceneGraph` environment seamlessly.
 
-In addition, some entities provide extra functions than the original SFML entities, allowing you to customize them without directly dealing with the rendering pipeline. Note that you can always use SFML entities as they are, but you will need extra effort to develop some additional layers in order to be able to interact and work with the high-level abstraction classes (such as `SceneGraph` components) in Genode.
+In addition, some entities provide extra functions than the original SFML entities. Note that you can always use SFML entities as they are, but you will need extra effort to develop additional layers to interact and work with the high-level abstraction classes (such as `SceneGraph` components). Alternatively, you can mix the low-level interfaces from the `Entities` module to work with higher-level abstraction classes when dealing with SFML drawable entities directly. Refer to `SceneGraph` documentation for more details.
 
 That being said, here are some notable changes:
 
