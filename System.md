@@ -1,12 +1,12 @@
-# System
+# Overview
 The Genode System module contains core components that serve as your application bootstrappers and framework-wide classes such as `Gx::Exception`. The `System` module in Genode has a different concept from the SFML System module, which encapsulates the low-level operating system features.
 
 At the time of writing, the System module has two core components: `Gx::Application` and `Gx::Context`.
 
-## Application
+# Application
 This class represents your application (or game) in a high-level perspective. It is an abstract class that encapsulates the traditional game loop and presents it into separate application lifecycles and delegates functions.
 
-### Lifecycle and Delegates
+## Lifecycle and Delegates
 Here are the following lifecycle methods that `Gx::Application` provides that you can override:
 
 - `Boot()`: Called when the application is about to start. Use this method to initialize global dependencies, states and resources.
@@ -37,7 +37,7 @@ In addition to the lifecycle methods, there are several event delegates that you
 > 
 > Currently, you cannot use the `Gx::Application` class if you wish to write a multi-threaded application or work with multiple windows simultaneously.
 
-### Example
+## Example
 Here's what a minimum example of `Gx::Application` implementation would look like:
 ```cpp
 class MyAwesomeGame : public Gx::Application
@@ -101,5 +101,5 @@ int main(int argc , char** argv)
 }
 ```
 
-## Context
+# Context
 TBA
