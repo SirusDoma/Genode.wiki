@@ -29,8 +29,7 @@ In addition to the lifecycle methods, there are several event delegates that you
 
 > [!important]
 > #### Single-threaded application
-> The application class is designed to run on a single thread with the following execution order in each frame: Input Polling -> Update -> Render.  
-> These operations currently cannot be invoked individually.
+> The application class is designed to run on a single thread with the following execution order in each frame: Input Polling -> Update -> Render. These operations currently cannot be invoked individually.
 >
 > #### One window at a time
 > The application class is designed to handle only one window at a time. Furthermore, SFML currently has a limitation that prevents you from changing the window state once a render window is created. The framework will re-create the window at any point should you change the window state via `SetWindowState()` method.  
