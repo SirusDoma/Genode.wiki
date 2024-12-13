@@ -9,7 +9,7 @@ In addition, some entities provide extra functions than the original SFML entiti
 That being said, here are some notable changes:
 
 ## Sprite
-`Gx::Sprite` has the `Gx::BlendMode` property, which can be used to conveniently control the sprite render blending with one of the built-in blending modes.
+`Gx::Sprite` has the `Gx::BlendMode` property, which can conveniently control the sprite render blending with one of the built-in blending modes.
 
 ## Text & Font
 ### Font
@@ -33,7 +33,7 @@ All rendering pipelines in Genode use `Gx::RenderSurface` instead of `sf::Render
 Refer to the `Gx::SpriteBatch` class for the `Gx::RenderSurface` implementation.
 
 # Animation
-`Gx::Animation` is an animated sprite that utilizes the texture coordinates (also known as texture rect) and transformation properties to animate the sprite. This mean you need to group your texture into a single sprite sheet/tileset to utilize this class. Here's what the constructor looks like:
+`Gx::Animation` is an animated sprite that utilizes the texture coordinates (also known as texture rect) and transformation properties to animate the sprite. This means you must group your texture into a single sprite sheet/tileset to utilize this class. Here's what the constructor looks like:
 
 `Animation(const sf::Texture& texture, const sf::Time& duration, std::initializer_list<Frame> frames)`
 
@@ -102,13 +102,19 @@ animation.AddFrame(Gx::Animation::Frame{ { {50, 0}, {10, 10} } }); // add the 6t
 for (std::size_t i = 0; i < animation.GetFrameCount(); i++)
 {
     auto& frame = animation.GetFrame(i);
-    // Frame is non-const reference, so you can do something with the frame here..
+    // Frame is a non-const reference, so you can do something with the frame here..
 }
 
-// Alter animation properties
+// Alter animation speed properties
 animation.SetDuration(sf::seconds(3.f)); // Change animation duration to 3s
 animation.SetSpeed(2);                   // Set speed modifer to 2 
-                                         // this mean the animation will play at twice speed and the duration will be halved
+                                         // This means the animation will play at twice the speed, and the duration will be halved
+
+// Set how many times the animation will be repeated. The default value is 0 (no repeat)
+animation.SetRepeatCount(10); // repeat 10 times
+
+// .. or set the loop mode. When the loop mode is activated, it will be looped indefinitely, and the repeat count will be ignored
+animation.SetLoop(true);
 
 // Set animation callback. It will called when the animation state is changed
 animation.SetAnimationCallback([] (Gx::Animation& it)
@@ -116,29 +122,36 @@ animation.SetAnimationCallback([] (Gx::Animation& it)
     if (it.GetState() == Gx::Animation::AnimationState::Playing)
         std::cout << "Animation started!" << std::endl;
 });
-
-// Set how many times the animation will be repeated. The default value is 0 (no repeat)
-animation.SetRepeatCount(10); // repeat 10 times
-
-// .. or set the loop mode. When the loop mode is activated, it will be looped indefinitely, and the repeat count will be ignored
-animation.SetLoop(true);
 ```
 
 To start the animation, simply call the `Update(delta)` with the delta frame in your game loop
 
 ```cpp
 // Update the animation with a delta frame
-// You don't have to check the animation state before updating it. It will only play when the animation state is `running`
+// You don't have to check the animation state before updating it. 
+// The animation will only play when the animation state is `Running`
 animation.Update(delta);
+
+// Then render the animation either with `sf::RenderTarget` or `Gx::RenderSurface`
+surface.Render(animation);
 ```
 
-You can use `Stop()` and `Reset()` to stop and restart your animation respectively
+> [!important]
+> The animation frame has optional transformation properties that will be applied when the frame is activated during the animation.
+> If you wish to transform your animation without interfering with the animation frame transform changes, you should apply the transform changes before rendering the animation via `sf::RenderStates::transform` or `Gx::RenderStates::transform`.  
+>
+> Alternatively, you can attach the animation to another `Gx::Node` object and use that parent to apply the transformation.  
+> See `SceneGraph` documentation for more details.
+
+You can use `Stop()` and `Reset()` to stop and restart your animation, respectively. Calling one of these methods will trigger the animation callback.
 ```cpp
 // Stop the animation. The last activated frame remains active
 animation.Stop();
 
 // Reset animation to initial state. The first frame will be activated
 animation.Reset();
+
+// 
 ```
 
 # Sprite Batch
