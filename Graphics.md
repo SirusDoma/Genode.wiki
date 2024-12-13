@@ -157,7 +157,7 @@ animation.Reset();
 
 The implementation is an altered version of [@Marioalexsan](https://github.com/Marioalexsan) [SFML Sprite Batch implementation](https://github.com/SFML/SFML/pull/2166) that incorporates the [Render Surface concept](#render-surface-concept).
 
-The sprite batch class act implements the render surface class, so you can use it to render multiple renderable objects.
+The sprite batch class implements the render surface class, so you can use it to render multiple renderable objects like usual.
 ```cpp
 // Create sprite batch with layer sort mode
 Gx::SpriteBatch batch(Gx::SpriteBatch::BatchMode::LayerSort)
