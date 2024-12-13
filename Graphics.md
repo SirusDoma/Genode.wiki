@@ -153,7 +153,9 @@ animation.Reset();
 ```
 
 # Sprite Batch
-`Gx::SpriteBatch` provides functionalities to render multiple renderable objects in a single OpenGL render call. This could improve performance significantly when you need to render hundreds or even thousands of objects that share the same texture without manually dealing with vertex arrays. The implementation is an altered version of [@Marioalexsan](https://github.com/Marioalexsan) [SFML Sprite Batch implementation](https://github.com/SFML/SFML/pull/2166) that incorporates the [Render Surface concept](#render-surface-concept).
+`Gx::SpriteBatch` provides functionalities to render multiple renderable objects in a single OpenGL render call. This could improve performance significantly when you need to render hundreds or even thousands of objects that share the same texture without manually dealing with vertex arrays.  
+
+The implementation is an altered version of [@Marioalexsan](https://github.com/Marioalexsan) [SFML Sprite Batch implementation](https://github.com/SFML/SFML/pull/2166) that incorporates the [Render Surface concept](#render-surface-concept).
 
 The sprite batch class act implements the render surface class, so you can use it to render multiple renderable objects.
 ```cpp
