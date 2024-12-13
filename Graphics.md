@@ -128,7 +128,7 @@ To start the animation, simply call the `Update(delta)` with the delta frame in 
 
 ```cpp
 // Update the animation with a delta frame
-// You don't have to check the animation state before updating it. 
+// You don't have to check the animation state before updating it 
 // The animation will only play when the animation state is `Running`
 animation.Update(delta);
 
