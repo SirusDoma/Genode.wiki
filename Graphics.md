@@ -183,7 +183,7 @@ batch.Render(animation2, states);
 
 // ...
 
-// Finally, you can render the batch to an actual surface to render them in a single call
+// Finally, you can render the batch to an actual surface to render the objects that has been rendered to this batch in a single call
 surface.Render(batch);
 ```
 
