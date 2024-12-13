@@ -132,12 +132,12 @@ To start the animation, simply call the `Update(delta)` with the delta frame in 
 // The animation will only play when the animation state is `Running`
 animation.Update(delta);
 
-// Then render the animation either with `sf::RenderTarget` or `Gx::RenderSurface`
+// Then draw/render the animation either with `sf::RenderTarget` or `Gx::RenderSurface`
 surface.Render(animation);
 ```
 
 > [!important]
-> The animation frame has optional transformation properties that will be applied when the frame is activated during the animation.
+> The animation frame has optional transformation properties that will be applied when the frame is activated.
 > If you wish to transform your animation without interfering with the animation frame transform changes, you should apply the transform changes before rendering the animation via `sf::RenderStates::transform` or `Gx::RenderStates::transform`.  
 >
 > Alternatively, you can attach the animation to another `Gx::Node` object and use that parent to apply the transformation.  
