@@ -1,4 +1,4 @@
-# Entities
+# Overview
 Genode currently provides 5 interfaces, each representing a particular entity that can be used as a building block to create a complex entity. These interfaces are lightweight and can be used in any setting: You can use them in any part of the Genode layers or even in a simple, plain SFML traditional game loop.
 
 It is highly recommended that you understand how to [design an SFML-like entity](https://www.sfml-dev.org/tutorials/2.6/graphics-vertex-array.php#creating-an-sfml-like-entity), which shares the same idea with how you would utilize `sf::Drawable` class to create an entity.
