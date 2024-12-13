@@ -3,26 +3,26 @@ Genode currently provides 5 interfaces, each representing a particular entity th
 
 It is highly recommended that you understand how to [design an SFML-like entity](https://www.sfml-dev.org/tutorials/2.6/graphics-vertex-array.php#creating-an-sfml-like-entity), which shares the same idea with how you would utilize `sf::Drawable` class to create an entity.
 
-## Type of entities
+# Type of entities
 
-### `Gx::Renderable`  
+## `Gx::Renderable`  
 This interface represents an entity that can be rendered to a render surface (or a render target). `Gx::Renderable` implement and equivalent to `sf::Drawable` class in SFML. When you draw a renderable object as a`sf::Drawable` object, the `Render` function will be called with a temporary `Gx::RenderSurface` that is bound to the specified `sf::RenderTarget`.  
 
 Genode uses the `Render` term rather than `draw`, but they're essentially the same.
 
-### `Gx::Updatable`
+## `Gx::Updatable`
 This interface represents an entity that can be updated every frame via `Update(double delta)`. Unlike `Render` or `draw`, `Update` is a mutable (non-const) function. The `delta` is expressed in milliseconds.
 
-### `Gx::Inputable`
+## `Gx::Inputable`
 This interface represents an entity that can receive user input.
 
-### `Gx::Colorable`
+## `Gx::Colorable`
 This interface represents an entity that possesses a color.
 
-### `Gx::Presentable`
+## `Gx::Presentable`
 This interface represents an entity that can be presented on top of `Gx::Presentable::Parent`. For example, this interface can be used to implement UI Dialog/Modal-like behavior. The interface is not tied to graphical details and can also be utilized for other non-graphical implementations.
 
-## Creating your entity
+# Creating your own entity
 Similar to how creating an entity works in SFML, you can simply implement one or more interfaces to create your entity. The following code illustrates an entity that can render, update, and listen to user input:
 
 ```cpp
