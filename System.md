@@ -42,6 +42,9 @@ Here's what a minimum example of `Gx::Application` implementation would look lik
 ```cpp
 class MyAwesomeGame : public Gx::Application
 {
+public:
+    using Gx::Application::Application; // forward constructors
+
 protected:
     void Boot() override
     {
