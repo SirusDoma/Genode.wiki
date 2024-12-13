@@ -52,7 +52,7 @@ Parameters:
 > [!caution]
 > Similar to how you would use `sf::Texture` with `sf::Sprite`, you must correctly manage the lifetime of your textures and make sure that they live as long as they are used by any resources such as animation and sprite. See [The white square problem](https://www.sfml-dev.org/tutorials/2.6/graphics-sprite.php#the-white-square-problem) for more details.
 >
-> Using multiple textures for animation is not supported.
+> Using multiple textures for a single animation instance is not supported.
 
 This class has a few states to indicate the status of the animation that can be retrieved by calling `GetState()`:
 
@@ -153,4 +153,40 @@ animation.Reset();
 ```
 
 # Sprite Batch
-TBA
+`Gx::SpriteBatch` provides functionalities to render multiple renderable objects in a single OpenGL render call. This could improve performance significantly when you need to render hundreds or even thousands of objects that share the same texture without manually dealing with vertex arrays. The implementation is an altered version of [@Marioalexsan](https://github.com/Marioalexsan) [SFML Sprite Batch implementation](https://github.com/SFML/SFML/pull/2166) that incorporates the [Render Surface concept](#render-surface-concept).
+
+The sprite batch class act implements the render surface class, so you can use it to render multiple renderable objects.
+```cpp
+// Create sprite batch with layer sort mode
+Gx::SpriteBatch batch(Gx::SpriteBatch::BatchMode::LayerSort)
+
+Gx::Sprite sprite1 = //...
+Gx::Sprite sprite2 = //...
+Gx::Animation animation1 = //...
+Gx::Animation animation2 = //...
+
+// Then, in the main loop between the main surface/target clear() and display()..
+batch.Render(sprite1);
+batch.Render(sprite2);
+
+// Render call can be arranged with states.Layer
+// For example, the following code will make the batcher to render the animation1 after animation2
+auto states = Gx::RenderStates::Default; // Create a new states based on the default states
+states.Layer = 1;
+batch.Render(animation1, states);
+
+// Switch back to default layer
+states.Layer = 0;
+batch.Render(animation2, states);
+
+// ...
+
+// Finally, you can render the batch to an actual surface to render them in a single call
+surface.Render(batch);
+```
+
+> [!important]
+> The Sprite Batch is currently re-computing the vertices of every render call, which could be very inefficient and, on certain occasions, may negate the benefit of having single render call. This design needs to be improved. Please consider raising a PR if you're interested in making a fix!
+
+> [!note]
+> Sprite Batch support dealing with multiple renderable objects with different textures. However, using a single texture will yield the best performance. The best practice is to keep the number of textures as low as possible in any scenario.
