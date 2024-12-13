@@ -6,7 +6,11 @@ It is highly recommended that you understand how to [design an SFML-like entity]
 # Type of entities
 
 ## `Gx::Renderable`  
-This interface represents an entity that can be rendered to a render surface (or a render target). `Gx::Renderable` implement and equivalent to `sf::Drawable` class in SFML. When you draw a renderable object as a`sf::Drawable` object, the `Render` function will be called with a temporary `Gx::RenderSurface` that is bound to the specified `sf::RenderTarget`.  
+This interface represents an entity that can be rendered to a render surface (or a render target). `Gx::Renderable` implements and is equivalent to the `sf::Drawable` class in SFML.  
+
+Unlike the `draw` function, the `Render` function expects you to return a `Gx::RenderStates`. Typically, you return the latest render states after finishing the rendering calls. This could be useful in the `SceneGraph` implementation, where you may interested in inferring some of the rendering states from the renderable children or sibling nodes.
+
+When you draw a renderable object as a`sf::Drawable` object, the `Render` function will be called with a temporary `Gx::RenderSurface` using the adaptor class that is bound to the specified `sf::RenderTarget`.  
 
 Genode uses the `Render` term rather than `draw`, but they're essentially the same.
 
