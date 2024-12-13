@@ -138,7 +138,7 @@ surface.Render(animation);
 
 > [!important]
 > The animation frame has optional transformation properties that will be applied when the frame is activated.
-> If you wish to transform your animation without interfering with the animation frame transform changes, you should apply the transform changes before rendering the animation via `sf::RenderStates::transform` or `Gx::RenderStates::transform`.  
+> If you wish to transform your animation without interfering with the animation frame transform changes, you should apply the transform changes before rendering the animation via `transform` of the `sf::RenderStates` or `Gx::RenderStates`.  
 >
 > Alternatively, you can attach the animation to another `Gx::Node` object and use that parent to apply the transformation.  
 > See `SceneGraph` documentation for more details.
