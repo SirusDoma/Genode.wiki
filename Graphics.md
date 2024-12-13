@@ -108,7 +108,7 @@ for (std::size_t i = 0; i < animation.GetFrameCount(); i++)
 // Alter animation speed properties
 animation.SetDuration(sf::seconds(3.f)); // Change animation duration to 3s
 animation.SetSpeed(2);                   // Set speed modifer to 2 
-                                         // This means the animation will play at twice the speed, and the duration will be halved
+                                         // This means the animation will play at twice the speed, and the actual animation duration is halved
 
 // Set how many times the animation will be repeated. The default value is 0 (no repeat)
 animation.SetRepeatCount(10); // repeat 10 times
