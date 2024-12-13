@@ -4,7 +4,7 @@ The Genode System module contains core components that serve as your application
 At the time of writing, the System module has two core components: `Gx::Application` and `Gx::Context`.
 
 # Application
-This class represents your application (or game) in a high-level perspective. It is an abstract class that encapsulates the traditional game loop and presents it into separate application lifecycles and delegates functions.
+This class represents your application (or game) in a high-level perspective. It is an abstract class that encapsulates the traditional game loop and presents it as application lifecycles and delegates functions.
 
 ## Lifecycle and Delegates
 Here are the following lifecycle methods that `Gx::Application` provides that you can override:
