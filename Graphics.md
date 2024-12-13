@@ -1,4 +1,4 @@
-# Graphics
+# Overview
 The Genode Graphics module is an extension of the SFML Graphics module. It works by introducing additional abstraction layers or re-implementing some SFML Graphics components. In addition, it introduces several new components, such as `Gx::Animation` and `Gx::SpriteBatch`.
 
 # Drawable Re-implementation
