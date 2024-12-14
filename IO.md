@@ -5,7 +5,7 @@ The Genode IO module provides resource management for your game, including strea
 > [!note]
 > Currently, Genode does not streamline how you serialize your game resources. However, it provides minimum functionalities for writing data into the local disk. That is hopefully adequate for general use cases.
 
-# Loading resource
+# Loading a resource
 Use the `Gx::ResourceLoader` interface to implement resource-loading logic for a particular type. The template parameter determines the type of resource that the resource loader can handle. It is up to you to decide whether a type can be considered a _resource_ and how your loader may or may not affect the resource's lifetime.
 
 By default, the framework provides three built-in resource loaders: `Gx::TextureLoader`, `Gx::FontLoader`, and `Gx::SoundBufferLoader`. They are also automatically registered within `Gx::ResourceLoaderFactory`, so you don't have to register them manually.
@@ -419,4 +419,65 @@ container.Clear();
 > Make sure you no longer use the non-owning resource pointer once the resource is deleted from the container. Otherwise, it will lead to undefined behavior and may cause your game to crash!
 
 # Manage multi-type resources
-TBA
+Managing multiple `Gx::ResourceContainer` can be tedious, especially when dealing with dozens of concrete resource types. This is where `Gx::ResourceManager` comes into play.
+
+`Gx::ResourceManager` is a class that orchestrates multiple `Gx::ResourceContainer` simultaneously. This means you can store multiple types of resources in one single resource manager object. In addition, the resource manager can also load resources for you and instantiate a new instance of a resource via the copy constructor.
+
+The lifetime of resource containers is shared with the `Gx::ResourceManager`. Therefore, when the `Gx::ResourceManager` object gets destroyed, all resource containers it handles (along with its resources) will also be destroyed.
+
+## Store, retrieve and destroy resources
+`Gx::ResourceManager` class exposes similar functions as the `Gx::ResourceContainer`: `Store`, `Find`, `Each`, `Count`, and `Destroy`. Each function accepts a template argument representing the resource type you're dealing with. Apart from this, the signature and return type remain the same as the `Gx::ResourceContainer` implementation.
+
+You can also destroy all resources inside the resource manager by calling the `Clear()` function.
+
+## Load + Store
+The resource manager can also load your resources from the three standard sources. Once loaded, the resource will be added to the resource manager. Use `AddFromFile`, `AddFromMemory`, and `AddFromStream` to load and store the resource from file, memory, or stream, respectively.
+
+```cpp
+Gx::ResourceManager resources();
+
+// Load texture from the file and add it to the resource manager
+resources.AddFromFile<sf::Texture>("my-texture", "/path/to/the/texture.png", Gx::CacheMode::Reuse);
+```
+
+In addition, the class provides the `AddFromDeserializer` function, which loads the resource using the specified deserializer function.
+
+```cpp
+Gx::ResourceManager resources();
+
+// Load texture from the deserializer function and add it to the resource manager
+resources.AddFromDeserializer<sf::Texture>
+(
+    "my-texture",
+    [] ()
+    {
+        return std::make_unique<sf::Texture>("/path/to/the/texture.png"); // return as Gx::ResourcePtr
+    }, 
+    Gx::CacheMode::Reuse
+);
+```
+
+> [!important]
+> `Gx::ResourceManager` relies on `Gx::ResourceLoaderFactory` to create a resource loader for the requested type. Therefore, you must register the appropriate `Gx::ResourceLoader` to `Gx::ResourceLoaderFactory` to make these functions work properly.
+
+> [!note]
+> Similar to the `Gx::ResourceContainer`, the sources or deserializer won't be evaluated when you're using `Gx::CacheMode::Reuse` and the specified resource id is exists within the resource manager.
+
+## Resource instantiation
+You can also instantiate a copy instance of a resource by calling the `Instantiate` function. This function also has overloads to load resources from three standard sources plus a deserializer whenever the specified resource id does not exist that are similar to the `AddFromFile`, `AddFromMemory`, `AddFromStream`, and `AddFromDeserializer` functions.
+
+```cpp
+Gx::ResourceManager resources();
+
+// Add a sprite to the resource manager
+resources.AddFromFile<Gx::Sprite>("my-sprite", "/path/to/the/sprite.json", Gx::CacheMode::Reuse);
+
+// Instantiate a new instance of sprite using `my-sprite`
+Gx::ResourcePtr<Gx::Sprite> anotherSprite = resources.Instantiate<Gx::Sprite>("my-sprite");
+```
+
+Note that the function returns `Gx::ResourcePtr`, and the ownership of the instantiated resource belongs to you, not the `Gx::ResourceManager`. Therefore, it will not be destroyed when `Gx::ResourceManager` is destroyed. You will also be unable to locate the resource via the `Find` function.
+
+> [!caution]
+> The resource is instantiated via the copy constructor. As such, you cannot instantiate resources if the type is not copiable.
+
