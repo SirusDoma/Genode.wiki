@@ -163,7 +163,7 @@ The resources acquired via `Acquire` are automatically stored inside `Gx::Resour
 ## Resorce Loader Factory
 `Gx::ResourceLoaderFactory` provides a central place to register and resolve a resource loader by a given type. 
 
-### Associate a resource loader with resource type
+### Associating resource loader with a resource type
 You can simply associate a resource loader with a resource type by calling `Register`.  
 
 ```cpp
@@ -190,7 +190,7 @@ auto loader = Gx::ResourceLoaderFactory::CreateLoader<Gx::Sprite>();
 > [!note]
 > `Gx::TextureLoader`, `Gx::FontLoader`, and `Gx::SoundBufferLoader` are automatically registered within `Gx::ResourceLoaderFactory`, so you don't have to register them manually.
 
-### Associating resource loader with a derivative resource
+### Associating resource loader with a derivative resource type
 Sometimes, you may want to create an entity with different logic but shares the same properties as the other entity. For example, you are interested in implementing `Gx::Sprite` to make your own entity like this:
 
 ```cpp
