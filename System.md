@@ -103,6 +103,9 @@ int main(int argc , char** argv)
 }
 ```
 
+> [!caution]
+> Do not pass `Gx::Context` to your class directly. Avoid resolving dependencies directly from the context instance in your class as much as possible. This will obscure the dependencies of your class and is often considered an anti-pattern.
+
 # Context
 The Genode system context is a lightweight yet powerful [IoC Container](https://en.wikipedia.org/wiki/Inversion_of_control) class for bootstrapping, managing class dependencies, and performing dependency injection. While several great IoC solutions that are much more powerful and flexible are available, `Gx::Context` aims to be a lightweight/small-footprint container with a simple implementation, non-intrusive, and intuitive interface to use.  
 
