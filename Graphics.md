@@ -24,7 +24,7 @@ That being said, here are some notable changes:
 - Introduce the `OnGeometryUpdated` virtual function, which will be called when the geometry is updated.
 
 # Render Surface concept
-`Gx::RenderSurface` is one of the building block classes in the graphics module that aims to extend `sf::RenderTarget` capabilities without re-implementing it or making intrusive changes directly in SFML implementation. This is particularly useful when you need capabilities to aggregate and manipulate vertices or render states from multiple renderable objects while acting similarly to `sf::RenderTarget`. 
+`Gx::RenderSurface` is one of the building block classes in the graphics module that aims to extend or re-purpose `sf::RenderTarget` capabilities without re-implementing it or making intrusive changes directly in SFML implementation. This is particularly useful when you need capabilities to aggregate and manipulate vertices or render states from multiple renderable objects while acting similarly to `sf::RenderTarget`. 
 
 By the time this documentation was written, implementing `sf::RenderTarget` could not have achieved this because the `draw` function was not `virtual` and was not overridable. Furthermore, most of the `sf::RenderTarget` internal states directly deal with the OpenGL render pipeline, which higher-level implementations may find undesirable.
 
