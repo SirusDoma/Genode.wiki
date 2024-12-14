@@ -112,7 +112,7 @@ SpriteLoader loader;
 auto sprite = loader.Load("/path/to/sprite/metadata.json", Gx::ResourceContext::Default);
 ```
 
-### Resolving resource dependency with the resource context
+### Resolving resource dependency using resource context
 If a `Gx::ResourceManager` is bound to the `Gx::ResourceContext`, you can use the context to load or resolve the resource from the `Gx::ResourceManager` automatically. Use `Gx::ResourceContext::Available()` to check whether a resource manager is available.
 
 ```cpp
