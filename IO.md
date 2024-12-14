@@ -406,15 +406,13 @@ The `Gx::ResourceContainer<T>` class provides a central point to store, access a
 When you create or store resources inside the container, their lifetime is bound to the container's lifetime. Therefore, whenever the `Gx::ResourceContainer` object gets destroyed, all resources inside it will also be destroyed. By design, the container prevents you from regaining ownership of the resources.
 
 > [!note]
-> Sharing ownership or Dynamic Resource Allocation is considered micro-optimization that Genode avoids. The idea is to allocate the resources when they are actually used and de-allocate them when no longer needed; this will reduce the memory usage required by the resources.
+> Sharing ownership or Dynamic Resource Allocation is micro-optimization that Genode avoids. The idea is to allocate the resources when they are actually needed and de-allocate them when no longer needed; this will reduce the memory usage required by the resources.
 > 
-> However, Dynamic de-allocation by sharing ownership can be hard to maintain. Improper implementation may lead to memory leaks or circular dependencies, as the resource potentially never gets destroyed in certain cases. It's often unclear when the resource gets destroyed since everything becomes implicit. Some applications that are particular with their resource management may find it undesirable.
+> However, Dynamic allocation/de-allocation by sharing ownership can be hard to maintain. Improper implementation may cause circular dependencies that could lead to memory leaks as the resource potentially never gets destroyed. It's often unclear when the resource gets allocated or destroyed since everything becomes implicit. Some applications that are particular with their resource management may find it undesirable.
 > 
-> As a result, this implementation may not scale well as the application/game grows. Even if you don't care when a resource gets allocated or de-allocated, we still trade precious CPU Utilization for (often small and trivial) Memory Usage.
+> The implementation may not scale well as the application/game grows. Even if you don't care when a resource gets allocated or de-allocated, we still trade precious CPU load for (often small and trivial) memory usage. This is because the deserialization process may utilize the CPU considerably when dealing with many resources, especially when it involves particular processes such as decryption, decompression, etc. Meanwhile, memory usage tends to be small for a mere 2D game.
 >
-> The deserialization process may utilize the CPU considerably when dealing with many resources, especially when it involves extra processes such as decryption, decompression, etc. Meanwhile, memory usage tends to be small for a mere 2D game.
->
-> On top of that, you can always implement your dynamic allocation/de-allocation by manually managing the container object. It will be fine-grain controlled and efficient in many complex scenarios that can't possibly be covered entirely by the framework.
+> Alternatively, if you really need to dynamically allocate and de-allocate the resources, you can always roll out your own implementation by manually managing the resources inside the container object. This will be fine-grain controlled and efficient in many complex scenarios that can't be possibly covered by the framework entirely.
 
 ## Storing resources
 There are three cache modes available to choose from when storing a resource in the container:
