@@ -122,7 +122,7 @@ struct GameConfig
 class MyGameEntity : public Gx::Renderable, public Gx::Updatable
 {
 public:
-    // This is where the dependencies injected to your class
+    // This is where the dependencies are injected to your class. Hence, dependency injection
     MyGameEntity(GameConfig& config, Gx::AudioMixer& mixer) : 
         m_config(config),
         m_mixer(mixer)
