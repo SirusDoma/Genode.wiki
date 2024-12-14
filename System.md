@@ -4,7 +4,7 @@ The Genode System module contains core components that serve as your application
 At the time of writing, the System module has two core components: `Gx::Application` and `Gx::Context`.
 
 # Application
-This class represents your application (or game) in a high-level perspective. It is an abstract class that encapsulates the traditional game loop and presents it as application lifecycles and delegates functions.
+This class represents your application (or game) in a high-level perspective. It is an abstract class that encapsulates the traditional game loop and presents it as application lifecycles and delegates functions. This class also manages an instance of `Gx::Context` and `Gx::SceneDirector` internally.
 
 ## Lifecycle and Delegates
 Here are the following lifecycle methods that `Gx::Application` provides that you can override:
@@ -183,6 +183,10 @@ int main(int argc, char** argv)
 
 > [!caution]
 > Do not inject `Gx::Context` to your class directly. Avoid resolving dependencies directly from the context instance in your class as much as possible. This will obscure the dependencies of your class and is often considered an anti-pattern.
+
+> [!note]
+> `Gx::Application` instance comes with an empty context that can be retrieved via `GetContext()`.  
+> Use this context as the root application bootstrapper context in your game.
 
 ## Providing dependencies
 As mentioned, the context class does not require configuration, particularly for concrete classes. It will automatically create the object and resolve the dependencies for you recursively. However, the dependency can be bootstrapped manually by explicitly calling the `Provide` function.
