@@ -122,6 +122,7 @@ struct GameConfig
 class MyGameEntity : public Gx::Renderable, public Gx::Updatable
 {
 public:
+    // This is where the dependencies injected to your class
     MyGameEntity(GameConfig& config, Gx::AudioMixer& mixer) : 
         m_config(config),
         m_mixer(mixer)
@@ -181,7 +182,7 @@ int main(int argc, char** argv)
 `Gx::Context` can auto-resolve dependency with no configuration. The `Gx::Context` class can also resolve dependencies that have nested dependencies declared on their constructors, enabling you to build a complex dependency hierarchy that can be configured in any order with minimum configuration.
 
 > [!caution]
-> Do not pass `Gx::Context` to your class directly. Avoid resolving dependencies directly from the context instance in your class as much as possible. This will obscure the dependencies of your class and is often considered an anti-pattern.
+> Do not inject `Gx::Context` to your class directly. Avoid resolving dependencies directly from the context instance in your class as much as possible. This will obscure the dependencies of your class and is often considered an anti-pattern.
 
 ## Providing dependencies
 As mentioned, the context class does not require configuration, particularly for concrete classes. It will automatically create the object and resolve the dependencies for you recursively. However, the dependency can be bootstrapped manually by explicitly calling the `Provide` function.
