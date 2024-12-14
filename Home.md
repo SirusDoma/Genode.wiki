@@ -15,7 +15,7 @@ cmake --build ./build --config Release
 
 Genode requires `sfml-system`, `sfml-audio`, `sfml-graphics` and `sfml-window`. Unlike SFML, each module in Genode is not designed to be compiled or distributed individually. As such, omitting one of these dependencies may result in a compilation error (it is untested)
 
-## Overview
+## Quick Start
 Genode primarily uses `SceneGraph` as its building block. However, you can always omit some of these components and roll out your implementation. This could be useful if you're particular about performance and/or implementation in specific areas. See [Only pay for what you use](https://github.com/SirusDoma/Genode?tab=readme-ov-file#only-pay-for-what-you-use) for more details.
 
 Typically, you will need to implement these 2 classes:
@@ -56,7 +56,9 @@ protected:
 ### `Gx::Scene`
 Scene (also known as State or Page) represents a virtual environment comprising a collection of node objects. A game typically has multiple scenes, such as the Main Menu, Inventory, and Battle scenes.  
 
-In Genode, every object in the `SceneGraph` is made of a `Gx::Node` object, which is a class that represents an object inside the scene. In fact, the `Gx::Scene` class itself is made of `Gx::Node`. Each of node object can have children of another node. Thist can be used to build a complex object hierarchy inside the scene. For this purpose, many SFML drawable entities such as `sf::Sprite`, `sf::Text` and `sf::Shape` are re-implemented by the framework to work with `Gx::Node`; they're prefixed by the `Gx` namespace instead.
+In Genode, every object in the `SceneGraph` is made of a `Gx::Node` object, which is a class that represents an object inside the scene. In fact, the `Gx::Scene` class itself is made of `Gx::Node`. Each of node object can have children of another node. This allows you to build a complex object hierarchy inside the scene.  
+
+For this purpose, many SFML drawable entities such as `sf::Sprite`, `sf::Text` and `sf::Shape` are re-implemented to work with `Gx::Node`; see [Drawable re-implementation](https://github.com/SirusDoma/Genode/wiki/Graphics#drawable-re-implementation) for more details.
 
 Here's how a `Gx::Scene` implementation is typically written:
 
