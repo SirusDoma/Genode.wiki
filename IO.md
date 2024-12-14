@@ -1,19 +1,19 @@
 # Overview
 
-The Genode IO module provides resource management for your game, including streamlining resource deserialization and managing resource lifetime. Resource loaders also incorporate the [`Gx::Context`](https://github.com/SirusDoma/Genode/wiki/System#context) class, allowing you to create a complex resource loader.
+The Genode IO module provides resource management for your game, including streamlining resource deserialization, managing resource lifetime, and interacting with the file system. Resource loader factory can also be made to incorporate the [`Gx::Context`](https://github.com/SirusDoma/Genode/wiki/System#context) class, allowing you to create a complex resource loader.
 
 > [!note]
-> Currently, Genode does not streamline how you serialize your game resources. However, it provides minimum functionalities for writing data into the local disk.
+> Currently, Genode does not streamline how you serialize your game resources. However, it provides minimum functionalities for writing data into the local disk. That is hopefully adequate for general use cases.
 
 # Loading resource
-Use the `Gx::ResourceLoader` interface to implement resource-loading logic for a particular type. The template parameter determines the type of resource that the resource loader can handle. It is up to you to decide whether a type can be considered a _resource_ and how your loader would affect the resource's lifetime. However, it shouldn't affect the implementation of the deserialization process.
+Use the `Gx::ResourceLoader` interface to implement resource-loading logic for a particular type. The template parameter determines the type of resource that the resource loader can handle. It is up to you to decide whether a type can be considered a _resource_ and how your loader may or may not affect the resource's lifetime.
 
 By default, the framework provides three built-in resource loaders: `Gx::TextureLoader`, `Gx::FontLoader`, and `Gx::SoundBufferLoader`. They are also automatically registered within `Gx::ResourceLoaderFactory`, so you don't have to register them manually.
 
 ## Basic resource loading
 A valid `Gx::ResourceLoader` implementation must override the `LoadFromFile`, `LoadFromMemory`, and `LoadFromStream` functions, which describe how a resource should be loaded from three different sources, respectively.
 
-Typically, a `Gx::ResourceLoader` for sf::Texture will look something like this:
+Typically, a `Gx::ResourceLoader` for `sf::Texture` will look something like this:
 ```cpp
 class TextureLoader : public Gx::ResourceLoader
 {
@@ -68,13 +68,13 @@ You are responsible for designing the metadata/definition structure and determin
 This design will help reduce the number of constants when loading resources and enable you to build various complex resources, which can be useful in many scenarios. However, it is perfectly fine for trivial resources not to have metadata/definitions, particularly when they don't have extra options to construct.
 
 ## Loading resource with dependencies
-Often, a resource depends on one or multiple resources. For example, `sf::Sprite` require `sf::Texture` to function properly. To load these kinds of resources, you can either resolve the dependencies by loading the resources via `Gx::ResourceLoader` manually or use the provided `Gx::ResourceContext` to load or resolve the resources from a `Gx::ResourceManager`.  
+Often, a resource depends on one or multiple resources. For example, `sf::Sprite` requires `sf::Texture` to function properly. To load these kinds of resources, you can either resolve the dependencies by loading the resources via `Gx::ResourceLoader` manually or use the provided `Gx::ResourceContext` to load or resolve the resources from a `Gx::ResourceManager`.  
 
-Note that an independent resource loader without `Gx::ResourceManager` will be unable to utilize the resource context. Otherwise, it will throw `Gx::ResourceLoadException`. In such a case, you must load the resource dependency manually.
+Note that an independent resource loader without `Gx::ResourceManager` will be unable to utilize the resource context. Attempting to use context in this circumstance will result in `Gx::ResourceLoadException` being thrown. In such a case, you must load the resource dependency manually.
 
 ### Resolving resource dependency manually
 
-Consider following example where `SpriteLoader` need to load the corresponding `sf::Texture` to construct `Gx::Sprite` instance.
+Consider the following example where a `SpriteLoader` needs to load the corresponding `sf::Texture` to construct a `Gx::Sprite` instance.
 
 ```cpp
 class SpriteLoader : public Gx::ResourceLoader
@@ -84,7 +84,7 @@ class SpriteLoader : public Gx::ResourceLoader
         {
             auto metadata = // ... load metadata from the given "path" which can be a json/xml file
             
-            // WARNING: You have to manage the texture lifetime and make sure it would be alive beyond this scope
+            // WARNING: You have to manage the texture lifetime and make sure it is alive beyond this scope
             //          Otherwise, the sprite will be invalid
             auto loader  = TextureLoader(); // or Gx::ResourceLoaderFactory::CreateLoader<sf::Texture>();
             auto texture = loader->LoadFromFile(metadata.GetTexturePath(), ctx);
@@ -160,7 +160,7 @@ The `Gx::ResourceContext::Acquire` also has several overloads to load the resour
 
 The resources acquired via `Acquire` are automatically stored inside `Gx::ResourceManager` to delegate its lifetime to the `Gx::ResourceManager` object.
 
-## Resorce Loader Factory
+## Resource Loader Factory
 `Gx::ResourceLoaderFactory` provides a central place to register and resolve a resource loader by a given type. 
 
 ### Associating resource loader with a resource type
@@ -191,7 +191,7 @@ auto loader = Gx::ResourceLoaderFactory::CreateLoader<Gx::Sprite>();
 > `Gx::TextureLoader`, `Gx::FontLoader`, and `Gx::SoundBufferLoader` are automatically registered within `Gx::ResourceLoaderFactory`, so you don't have to register them manually.
 
 ### Associating resource loader with a derivative resource type
-Sometimes, you may want to create an entity with different logic but shares the same properties as the other entity. For example, you are interested in implementing `Gx::Sprite` to make your own entity like this:
+Sometimes, you may want to create an entity that shares the same properties as the other entity but with different logic. For example, you may interested in implementing `Gx::Sprite` to make your own entity like this:
 
 ```cpp
 class MyCustomEntity : public Gx::Sprite, public Gx::Updatable 
@@ -206,9 +206,9 @@ protected:
 };
 ```
 
-By default, you cannot use `Gx::ResourceLoaderFactory::Register` because it only binds one resource type for each resource loader class, and duplicating the `SpriteLoader` logic would be tedious, repetitive, and prone to error in the long run.
+By default, you cannot use `Gx::ResourceLoaderFactory::Register` because it only binds one resource loader class with a resource type at a time, and duplicating the `SpriteLoader` logic would be tedious, repetitive, and prone to error in the long run.
 
-To solve this, use `Gx::ResourceLoaderFactory::RegisterDerived` to associate a resource loader already associated with a parent resource type.
+To solve this, use `Gx::ResourceLoaderFactory::RegisterDerived` to associate a resource loader already associated with a parent resource type. You can bind multiple derived resource types at a time.
 
 ```cpp
 // Associate Gx::Sprite with SpriteLoader
@@ -223,8 +223,11 @@ Gx::ResourceLoaderFactory::RegisterDerived<Gx::Sprite, MyCustomEntity>([] (Gx::R
     return std::make_unique<MyCustomEntity>();
 });
 
-// Create a resource loader for derived type
-auto Gx::ResourceLoaderFactory::CreateLoader<MyCustomEntity>();
+// You can also bind another derived resource type as many times as you like
+Gx::ResourceLoaderFactory::RegisterDerived<Gx::Sprite, MyAnotherCustomEntity>();
+
+// Create a resource loader for the derived type
+auto loader = Gx::ResourceLoaderFactory::CreateLoader<MyCustomEntity>();
 ```
 
 You will then have to use `Instantiate()` in your resource loader to instantiate a resource with the correct type.
@@ -238,7 +241,7 @@ class SpriteLoader : public Gx::ResourceLoader
             // Use `Instantiate()` to create a correct type of resource
             Gx::ResourcePtr<Gx::Sprite> sprite = Instantiate(ctx); 
             
-            // The rest of resource loading resource logic here..
+            // Implement the rest of resource loading resource logic here..
         }
         
         // Do the same for LoadFromMemory and LoadFromStream ...
@@ -246,13 +249,174 @@ class SpriteLoader : public Gx::ResourceLoader
 ```
 
 > [!important]
-> `Register` and `RegisterDerived` calls can be out-of-order, but the parent resource type must be associated with the a resource loader by the time a resource loader for derived type is requested.
+> `Register` and `RegisterDerived` calls can be out-of-order. However, the parent resource type must be associated with the appropriate resource loader when a resource loader for the derived type is requested.
 
-### Use system context to create resource loader
-TBA
+### Use system context to create a resource loader
+`Gx::ResourceLoaderFactory` automatically binds the root system context attached to the `Gx::Application` when you create an instance of `Gx::Application`. This allows the factory to perform dependency injection when creating a loader.
+
+The following code illustrates a resource loader implementation with a dependency that the factory automatically injects.
+
+```cpp
+struct ResourceLoaderConfig
+{
+    // Some other configuration that your resource loader needs..
+};
+
+class SpriteLoader : public Gx::ResourceLoader<Gx::Sprite>
+{
+public:
+    // This is where the dependencies are injected into your resource loader
+    SpriteLoader(ResourceLoaderConfig& config) : 
+        m_config(config)
+    {
+    }
+
+    // Implement LoadFromFile, LoadFromMemory and LoadFromStream here..
+
+private:
+    ResourceLoaderConfig& m_config;
+};
+
+class MyAwesomeGame : public Gx::Application
+{
+public:
+    using Gx::Application::Application; // forward constructors
+
+protected:
+    void Boot() override
+    {
+        // Configure the resource loader config
+        GetContext().Provide<ResourceLoaderConfig>([] (auto& ctx)
+        {
+            auto config = std::make_unique<ResourceLoaderConfig>();
+            // Load your config here..
+
+            return config;
+        });
+
+        // Register the loader
+        Gx::ResourceLoaderFactory::Register<Gx::Sprite, SpriteLoader>();
+
+        // Create the loader using the provided resource loader config via the factory
+        auto spriteLoader = Gx::ResourceLoaderFactory::CreateLoader<Gx::Sprite>();
+    }
+};
+```
+
+Use `Gx::ResourceLoaderFactory::BindContext(const Gx::Context&)` to change the context used by the resource factory.
 
 # Manage single-type resources
-TBA
+The `Gx::ResourceContainer<T>` class provides a central point to store, access and destroy your resources. The template argument determines the type of resource that can be stored inside the container. As such, `Gx::ResourceContainer` can only hold a collection of one resource type at a time.
+
+When you create or store resources inside the container, their lifetime is bound to the container's lifetime. Therefore, whenever the `Gx::ResourceContainer` object gets destroyed, all resources inside it will also be destroyed. By design, the container prevents you from regaining ownership of the resources.
+
+> [!note]
+> Sharing ownership or Dynamic Resource Allocation is considered micro-optimization that Genode avoids. The idea is to allocate the resources when they are actually used and de-allocate them when no longer needed; this will reduce the memory usage required by the resources.
+> 
+> However, Dynamic de-allocation by sharing ownership can be hard to maintain. Improper implementation may lead to memory leaks or circular dependencies, as the resource potentially never gets destroyed in certain cases. It's often unclear when the resource gets destroyed since everything becomes implicit. Some applications that are particular with their resource management may find it undesirable.
+> 
+> As a result, this implementation may not scale well as the application/game grows. Even if you don't care when a resource gets allocated or de-allocated, we still trade precious CPU Utilization for (often small and trivial) Memory Usage.
+>
+> The deserialization process may utilize the CPU considerably when dealing with many resources, especially when it involves extra processes such as decryption, decompression, etc. Meanwhile, memory usage tends to be small for a mere 2D game.
+>
+> On top of that, you can always implement your dynamic allocation/de-allocation by manually managing the container object. It will be fine-grain controlled and efficient in many complex scenarios that can't possibly be covered entirely by the framework.
+
+## Storing resources
+There are three cache modes available to choose from when storing a resource in the container:
+- `Gx::CacheMode::None`: The resource must be newly allocated inside the container. `Gx::ResourceStoreException` will be thrown if the container contains a resource associated with the specified resource id.
+- `Gx::CacheMode::Update`: Store and return the specified resource. If the container contains a resource associated with the specified resource id, it will be overwritten.
+- `Gx::CacheMode::Reuse`: Return an existing resource if the specified resource id exists inside the container and ignore the specified resource. This is the default cache mode if you don't specify it when calling the `Store` function.
+
+To store a resource inside the container, simply call `Store`:
+
+```cpp
+// Create the container and load the sprite
+Gx::ResourceContainer<Gx::Sprite> container();
+Gx::ResourcePtr<Gx::Sprite> sprite = // Load your sprite here via SpriteLoader..
+
+// Store the sprite in the container
+Gx::Sprite& storedSprite = container.Store(
+    "my-sprite",         // Resource identifier
+    std::move(sprite),   // Resource to store
+    Gx::CacheMode::Reuse // The cache mode
+);
+```
+
+Alternatively, to make `Gx::CacheMode::Reuse` more effective, you can use the `Store` overload function that takes a deserializer function. The deserializer will only be evaluated when necessary. Using `Gx::CacheMode::None` in this overload, however, will still throw an exception if the specified resource id exists within the container.
+
+```cpp
+Gx::ResourceContainer<Gx::Sprite> container();
+Gx::Sprite& sprite = container.Store(
+    "my-sprite", 
+    // The following block will not be executed if Gx::CacheMode::Reuse is used and a resource associated with "my-sprite" id exists within the container
+    [&] () 
+    {
+        auto loader = Gx::ResourceLoaderFactory::CreateResourceLoaderFor<sf::Texture()>();
+        return loader->LoadFromFile("some/path/to/my/sprite.json", Gx::ResourceContext::Default); // return as Gx::ResourcePtr
+    }, 
+    Gx::CacheMode::Reuse
+);
+```
+
+## Retrieving resource
+Once the resource is stored within the container, use the `Find` function to retrieve a non-owning raw pointer of the resource that matches the specified id. Otherwise, nullptr will returned if it doesn't exist
+
+```cpp
+Gx::ResourceContainer<Gx::Sprite> container();
+Gx::Sprite* sprite = container.Find("my-sprite");
+```
+
+Alternatively, use `Get` to work with reference instead of pointer. However, `Gx::ResourceAccessException` will be thrown if the specified resource id doesn't exist. You can use `Contains` function to check whether the resource exists within the container to use this method safely.
+
+```cpp
+Gx::ResourceContainer<Gx::Sprite> container();
+
+// Check before retrieving the resource reference
+if (container.Contains("my-sprite"))
+{
+    Gx::Sprite& sprite = container.Get("my-sprite");
+}
+```
+
+## Iterating resources
+Resources inside the container can be iterated via the `Each` function. Additionally, you can retrieve the number of resources inside the container by calling the `Count` function.
+
+```cpp
+Gx::ResourceContainer<Gx::Sprite> container();
+
+std::size_t count = container.Count(); // Get the number of resources inside the container
+container.Each([] (const std::string& resourceID, Gx::Sprite& sprite)
+{
+    // Do something with resourceID / sprite here..
+});
+
+```
+
+## Deleting resource
+Use `Destroy` to delete the resource from the container. You can specify the resource id or the non-owning resource pointer previously retrieved from the `Find` function to delete the resource.  
+
+The function will return `true` if the resource is successfully destroyed; otherwise, it will return `false` when the specified resource does not exist within the container.
+
+```cpp
+Gx::ResourceContainer<Gx::Sprite> container();
+
+// Destroy resource by resource id
+container.Destroy("my-sprite");
+
+// .. Or you can destroy the resource by using the resource pointer
+auto sprite = container.Find("my-sprite");
+container.Destroy(sprite);
+```
+
+Finally, you can delete all resources in the container by using the `Clear` function.
+
+```cpp
+Gx::ResourceContainer<Gx::Sprite> container();
+container.Clear();
+```
+
+> [!caution]
+> Make sure you no longer use the non-owning resource pointer once the resource is deleted from the container. Otherwise, it will lead to undefined behavior and may cause your game to crash!
 
 # Manage multi-type resources
 TBA
