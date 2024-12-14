@@ -161,7 +161,10 @@ The `Gx::ResourceContext::Acquire` also has several overloads to load the resour
 The resources acquired via `Acquire` are automatically stored inside `Gx::ResourceManager` to delegate its lifetime to the `Gx::ResourceManager` object.
 
 ## Resorce Loader Factory
-`Gx::ResourceLoaderFactory` provides a central place to register and resolve a resource loader by a given type. You can simply associate a resource loader with a resource type by calling `Register`.  
+`Gx::ResourceLoaderFactory` provides a central place to register and resolve a resource loader by a given type. 
+
+### Associate a resource loader with resource type
+You can simply associate a resource loader with a resource type by calling `Register`.  
 
 ```cpp
 // Associate Gx::Sprite with SpriteLoader
