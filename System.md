@@ -207,7 +207,7 @@ context.Provide<InputSystem>();
 
 > [!Tip]
 > You can register your type out-of-order.  
-> The object will be lazily created when you call `Require<T>()` or `Create<T>`, and the container will resolve its dependency recursively auto-magically.
+> The object will be lazily created when you call `Require<T>()` or `Create<T>()`, and the container will resolve its dependency recursively auto-magically.
 
 > [!Important]
 > The registrant type needs at least one public constructor.
@@ -271,7 +271,7 @@ context.Provide<IInputSystem>([] (auto& ctx)
 
 ## Resolving object
 
-Use `Require<T>` to resolve the object inside the container. The method will try to call the `Provide<T>()` function internally to attempt to bootstrap the specified type if it is not registered within the container.
+Use `Require<T>()` to resolve the object inside the container. The method will try to call the `Provide<T>()` function internally to attempt to bootstrap the specified type if it is not registered within the container.
 
 ```cpp
 auto context = Gx::Context();
@@ -286,7 +286,7 @@ auto lifeSystem = context.Require<LifeSystem*>();
 assert(lifeSystem == nullptr, "Life System is not registered within the context!");
 ```
 
-Use `Create<T>` to create a new fresh instance of the specified type. If the type requires one or more dependencies, it will be automatically resolved from the context or bootstrapped as needed, and those newly bootstrapped dependencies will be inserted and bound to the current `Gx::Context` instance.
+Use `Create<T>()` to create a new fresh instance of the specified type. If the type requires one or more dependencies, it will be automatically resolved from the context or bootstrapped as needed, and those newly bootstrapped dependencies will be inserted and bound to the current `Gx::Context` instance.
 
 ```cpp
 // Create function will return a std::unique_ptr. Ensure you have provided the type previously if the type is an interface type!
@@ -295,7 +295,7 @@ auto lifeSystem = context.Create<LifeSystem>();
 
 ## Lifetime
 
-Each `Provide<T>` method overload has an optional `Scope` parameter, allowing you to choose between `Scope::Local` and `Scope::Shared` to control how you want to bind the object's lifetime with the current instance of the `Gx::Context`. By default, the `Provide<T>()` function uses `Scope::Local`, which makes each initial call to `Require<T>` create a new instance in every instance of `Gx::Context`.
+Each `Provide<T>()` method overload has an optional `Scope` parameter, allowing you to choose between `Scope::Local` and `Scope::Shared` to control how you want to bind the object's lifetime with the current instance of the `Gx::Context`. By default, the `Provide<T>()` function uses `Scope::Local`, which makes each initial `Require<T>()` call creates a new instance of `T` in every `Gx::Context` instance.
 
 Using scopes allows finer-grained lifetime control, where all types bootstrapped as local contexts are unique within a given scope. 
 This allows singleton-like behavior within a scope, but multiple object instances can be created across scopes.  
