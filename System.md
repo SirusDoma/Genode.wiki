@@ -21,7 +21,7 @@ In addition to the lifecycle methods, there are several event delegates that you
 - `OnInputReceived(const sf::Event&)`: Called when foreign events from the main application window have been polled.
 - `OnClose()`: Called when the main application window is about to close, return `true` to proceed with the close event; otherwise, return `false` to cancel it.
 
-`Boot` and `Shutdown` are pure virtual functions, so your application must implement them. On top of that, `Gx::Application` implements `Gx::RenderSurface` that interconnects directly with the main `sf::RenderWindow` directly, so you can use it as a rendering surface. See the [Render Surface concept](https://github.com/SirusDoma/Genode/wiki/Graphics#render-surface-concept) for more details.
+`Boot` and `Shutdown` are pure virtual functions, so your application must implement them. On top of that, `Gx::Application` implements `Gx::RenderSurface` that interconnects with the main `sf::RenderWindow` directly. See the [Render Surface concept](https://github.com/SirusDoma/Genode/wiki/Graphics#render-surface-concept) for more details.
 
 > [!note]
 > Only a single application instance can exist.  
