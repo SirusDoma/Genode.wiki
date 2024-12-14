@@ -5,6 +5,98 @@ The Genode IO module provides resource management for your game, including strea
 > [!note]
 > Currently, Genode does not streamline how you serialize your game resources. However, it provides minimum functionalities for writing data into the local disk. That is hopefully adequate for general use cases.
 
+# File System
+Genode provides an abstraction layer for the file system to interact with files, which allows you to implement a virtual file system on top of the physical file system implementation.
+
+## File System Controller
+The `Gx::FileSystemController` interface represents a controller for a file system to implement a virtual file system. By `virtual` means that the implementation of the file system controller may (or may not) deal with files that are not managed by the operating system, such as physical or memory-mapped files. For instance, a virtual file system can be implemented to specifically handle files inside an archive, or files that live over a network, or any other files based on your definition.
+
+This abstraction layer isolates any IO file operations that the game can perform. It also helps to indiscriminate the read and write operations: It doesn't matter if the game reads a file from a physical file or a virtual file that is served by your custom file system controller implementation while still being able to enable or disable one or more of these file systems.
+
+To implement custom `Gx::FileSystemController`, you must provide the implementation of the following pure abstract functions:
+
+- `Gx::ResourcePtr<sf::InputStream> Open(const std::string& fileName)`  
+Open a file and return a file stream as sf::InputStream.
+
+- `std::vector<std::unique_ptr<Gx::FileInfo>> Scan(const std::string& pattern)`  
+Scan files using the given pattern (e.g.,`"*.txt"`) and return a collection of `Gx::FileInfo`.
+
+- `bool Contains(const std::string& fileName)`  
+Determine whether the specified file name exists within the file system controller. This function will be used to determine whether this particular file system controller instance should process the given file.
+
+- `std::unique_ptr<Gx::FileInfo> GetFileInfo(const std::string& fileName)`  
+Return `Gx::FileInfo` of given file name.
+
+- `std::optional<std::size_t> ReadFile(const std::string& fileName, void* data, std::size_t size)`  
+Read a file of the given file name based on the given size and store it inside the given data pointer.
+
+- `std::optional<std::size_t> GetFileSize(const std::string& fileName)`  
+Get the file size of the given file name.
+
+- `std::vector<std::unique_ptr<Gx::FileInfo>> GetFileEntries() const`  
+Return all files that the file system controller implementation can handle.
+
+The `Gx::FileInfo` structure describes the file metadata. The controller returns a pointer of this structure that allows you to return a derived type of this file info struct should you wish to add extra information. The `Gx::FileInfo` has properties as follows:
+
+- `Parent`   
+A `FileSystemController` reference to which the file belongs.
+
+- `Name`  
+The file name of the file.
+
+- `Size`  
+The file size of the file.
+
+### Archive
+The `Gx::Archive` class is an abstract class representing an archive virtual file system. 
+This class inherits `Gx::FileSystemController` and has an additional pure abstract function to implement:
+
+- `bool LoadFromFile(const std::string& fileName)`  
+Load the archive from a file. Return `true` when the file is supported by the archive implementation, otherwise `false`.
+
+By default, the archive class sets the prefix by using the given file name without extension upon loading (e.g., LoadFromFile("bgEffect.zip")); this will yield the "bgEffect" prefix.
+
+> [!note]
+> All pure abstract functions in `Gx::FileSystemController` are remain pure abstract in `Gx::Archive`.  
+> Therefore, you must still implement them when using `Gx::Archive`.
+
+### Mounting and Dismounting File System Controller
+`Gx::FileSystem` is a class aggregating multiple file system controller instances. It provides static functions that mirror the interface of `Gx::FileSytemController`. Always use `Gx::FileSystem` when dealing with files to isolate and indiscriminate the read-and-write IO operations from multiple `Gx::FileSystemController`.
+
+Use `Mount` and `Dismount` to mount and dismount `Gx::FileSystemController` to/from the `Gx::FileSystem` respectively.
+
+```cpp
+std::unique_ptr<Archive> bgm = // ... concrete implementation of Archive
+if (bgm->LoadFromFile("BGM.zip"))
+    Gx::FileSystem::Mount(*bgm);
+
+// This will retrieve the file info of "BGM/music.ogg" from the archive when the following conditions are met:
+// 1. "BGM/music.ogg" does not exist physically (By default, Gx::LocalFileSystem is mounted first and has the first check priority)
+// 2. "BGM/music.ogg" exists inside the "BGM.zip" (checked via Gx::FileSystemController::Contains)
+auto fileInfo = Gx::FileSystem::GetFileInfo("BGM/music.ogg");
+
+// You can disable the file system controllers by dismounting them
+Gx::FileSystem::Dismount(*bgm);
+```
+
+## Local File System
+`Gx::LocalFileSystem` is a built-in `Gx::FileSystemController` implementation that deals with physical files in the local disk. It is a singleton class that can be accessed via `Gx::LocalFileSystem::Instance()`.
+
+In addition to standard `Gx::FileSystemController` functions, `Gx::FileSystem` can have asset paths that can be associated by calling `AddAssetPath`. This will allow you to specify a relative path to the asset paths you've added in every file system function.
+
+```cpp
+// Add "/some/root/path" as one of the asset paths
+Gx::LocalFileSystem::Instance().AddAssetPath("/some/root/path");
+// You can add more asset path here if needed!
+
+// The file system will look up "some_file.dat"
+// If it does not exist, it will try to open "/some/root/path/some_file.dat"
+auto size = Gx::LocalFileSystem::Instance().GetFileSize("some_file.dat");
+```
+
+> [!note]
+> `Gx::LocalFileSystem::Instance()` is mounted to the `Gx::FileSystem` by default, so you don't have to mount it manually.
+
 # Loading a resource
 Use the `Gx::ResourceLoader` interface to implement resource-loading logic for a particular type. The template parameter determines the type of resource that the resource loader can handle. It is up to you to decide whether a type can be considered a _resource_ and how your loader may or may not affect the resource's lifetime.
 
@@ -21,7 +113,7 @@ class TextureLoader : public Gx::ResourceLoader
         Gx::ResourcePtr<sf::Texture> LoadFromFile(const std::string& path, Gx::ResourceContext&)
         {
             auto texture = std::make_unique<sf::Texture>();
-            if (!texture->loadFromFile(path))
+            if (!texture->loadFromFile(Gx::LocalFileSystem::Instance().GetFullName(path)))
                 return nullptr;
             
             return texture; // return as std::unique_ptr with a custom deleter (Gx::ResourcePtr)
@@ -34,6 +126,9 @@ class TextureLoader : public Gx::ResourceLoader
 TextureLoader loader;
 auto texture = loader.LoadFromFile("/path/to/texture.png", Gx::ResourceContext::Default);
 ```
+
+> [!important]
+> The best practice is always to incorporate `Gx::FileSystem` whenever you need to do an IO operation when loading a resource. Such as when you need to read a file or open a file as an `sf::InputStream`.
 
 ## Resource loading using a metadata
 
