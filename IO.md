@@ -54,7 +54,7 @@ This class inherits `Gx::FileSystemController` and has an additional pure abstra
 - `bool LoadFromFile(const std::string& fileName)`  
 Load the archive from a file. Return `true` when the file is supported by the archive implementation, otherwise `false`.
 
-By default, the archive class sets the prefix by using the given file name without extension upon loading (e.g., LoadFromFile("bgEffect.zip")); this will yield the "bgEffect" prefix.
+By default, the archive class sets the prefix by using the given file name without extension upon loading (e.g., Calling `LoadFromFile("bgEffect.zip");` will yield the "bgEffect" prefix.
 
 > [!note]
 > All pure abstract functions in `Gx::FileSystemController` are remain pure abstract in `Gx::Archive`.  
