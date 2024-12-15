@@ -80,9 +80,9 @@ Gx::FileSystem::Dismount(*bgm);
 ```
 
 ## Local File System
-`Gx::LocalFileSystem` is a built-in `Gx::FileSystemController` implementation that deals with physical files in the local disk. It is a singleton class that can be accessed via `Gx::LocalFileSystem::Instance()`.
+`Gx::LocalFileSystem` is a built-in `Gx::FileSystemController` implementation that deals with physical files in the local disks. It is a singleton class that can be accessed via `Gx::LocalFileSystem::Instance()`.
 
-In addition to standard `Gx::FileSystemController` functions, `Gx::FileSystem` can have asset paths that can be associated by calling `AddAssetPath`. This will allow you to specify a relative path to the asset paths you've added in every file system function.
+In addition to standard `Gx::FileSystemController` functions, `Gx::FileSystem` can have asset paths that can be associated by calling `AddAssetPath`. This will allow you to specify a relative path to the asset paths you've added in every local file system function.
 
 ```cpp
 // Add "/some/root/path" as one of the asset paths
