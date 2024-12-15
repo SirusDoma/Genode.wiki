@@ -16,7 +16,7 @@ This abstraction layer isolates any IO file operations that the game can perform
 To implement custom `Gx::FileSystemController`, you must provide the implementation of the following pure abstract functions:
 
 - `Gx::ResourcePtr<sf::InputStream> Open(const std::string& fileName)`  
-Open a file and return a file stream as sf::InputStream.
+Open a file by returning a valid file stream as `sf::InputStream`.
 
 - `std::vector<std::unique_ptr<Gx::FileInfo>> Scan(const std::string& pattern)`  
 Scan files using the given pattern (e.g.,`"*.txt"`) and return a collection of `Gx::FileInfo`.
