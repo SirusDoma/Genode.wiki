@@ -139,7 +139,16 @@ sequence.Update(delta);
 ```
 
 # Tween
+Genode provides 4 built-in tween classes. These classes interact with the `Gx::Colorable` and the `Gx::Transformable` as the target entity.
+
+## Fade
 TBA
 
-# Task Container
+## Move
+TBA
+
+## Rotate
+TBA
+
+## Scale
 TBA
