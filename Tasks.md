@@ -139,16 +139,54 @@ sequence.Update(delta);
 ```
 
 # Tween
-Genode provides 4 built-in tween classes. These classes interact with the `Gx::Colorable` and the `Gx::Transformable` as the target entity.
+The tween classes implement `Gx::Task` abstract class and interact with the `Gx::Colorable` and the `Gx::Transformable` as the target entity.
 
-## Fade
-TBA
+All of these tween share the same constructor conventions which accepts 3 parameters:
+- `target`: The entity that the tween will target. For example, `Gx::Fade` accept the `Gx::Colorable` entity.
+- `destination`: Represents the final value set to the target entity once the tween is completely finished. For example, `Gx::Fade` accepts the final opacity value.
+- `duration`: The tween duration expressed in `sf::Time`.
 
-## Move
-TBA
+It is important to note that this tween will calculate the difference values between the target initial and destination values during the first call of `Update`, particularly when the task is transitioned from `Initial` to `Running`. This means the initial value is not captured/computed when the target is passed to the tween constructor.
 
-## Rotate
-TBA
+The following code illustrates the above behavior.
 
-## Scale
-TBA
+```cpp
+// Retrieve a colorable object
+Gx::Colorable& entity = //.. get the colorable from somewhere
+
+// Set the opacity to 100
+entity.SetColor(sf::Color(255, 255, 255, 100));
+
+// Create fade tween that turn opacity into 255 in 5 seconds
+auto fader = Gx::Fade(colorable, 255, sf::seconds(5.f));
+
+// At this point, if you `Update()` the `fader`, the tween will compute the delta alpha with the initial value of 100
+// And any subsequent `Reset()` call in `fader` object will set the `colorable` alpha to 100
+
+// ... However, if you change the alpha before the initial `fader.Update()` call like so:
+entity.SetColor(sf::Color(255, 255, 255, 0)); // set opacity to 0
+
+// The initial opacity would be 0 instead. To finalize the initial value, `Update()` the tween
+fader.Update(delta); // assuming the fader is in `Initial` state, the initial alpha value will be captured as 0
+```
+
+This design allows you to write dynamic tween that take the last state of your target entity. A task like `Gx::Sequence` can take advantage of this design allowing you to chain multiple tweens without explicitly specifying the initial values:
+
+```cpp
+Gx::Colorable& colorable = // ...
+entity.SetColor(sf::Color(255, 255, 255, 0)); // set opacity to 0
+
+auto sequence = Gx::Sequence(
+    Gx::Fade(colorable, 255, sf::seconds(1.f)), // Fade in the colorable opacity from 0 to 255 within 1 second
+    Gx::Fade(colorable, 000, sf::seconds(1.f))  // Fade out the colorable opacity from the last value (that would be 255) to 0 within 1 second 
+);
+```
+
+## Buit-in tweens
+Genode provides 4 built-in tween classes as follows:
+
+- `Gx::Fade`: perform opacity fading of a `Gx::Colorable` entity between initial and specified opacity.
+- `Gx::Move`: perform transform translation (move) of a `Gx::Transformable` between the initial and specified positions.
+- `Gx::Rotate`: perform transform rotation of a `Gx::Transformable` between the initial and specified angles.
+- `Gx::Move`: perform transform scaling of a `Gx::Transformable` between the initial and specified scales.
+
