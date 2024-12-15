@@ -177,7 +177,7 @@ auto states = Gx::RenderStates::Default; // Create a new states based on the def
 states.Layer = 1;
 batch.Render(animation1, states);
 
-// Switch back to default layer
+// Switch back to the default layer
 states.Layer = 0;
 batch.Render(animation2, states);
 
@@ -188,7 +188,7 @@ surface.Render(batch);
 ```
 
 > [!important]
-> The Sprite Batch is currently re-computing the vertices of every render call, which could be very inefficient and, on certain occasions, may negate the benefit of having single render call. This design needs to be improved. Please consider raising a PR if you're interested in making a fix!
+> The Sprite Batch is currently re-computing the vertices of every render call, which could be very inefficient and, on certain occasions, may negate the benefit of having a single render call. This design needs to be improved. Please consider raising a PR if you're interested in making a fix!
 
 > [!note]
 > Sprite Batch support dealing with multiple renderable objects with different textures. However, using a single texture will yield the best performance. The best practice is to keep the number of textures as low as possible in any scenario.
