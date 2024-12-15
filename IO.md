@@ -181,13 +181,13 @@ class SpriteLoader : public Gx::ResourceLoader
             
             // WARNING: You have to manage the texture lifetime and make sure it is alive beyond this scope
             //          Otherwise, the sprite will be invalid
-            auto loader  = TextureLoader(); // or Gx::ResourceLoaderFactory::CreateLoader<sf::Texture>();
-            auto texture = loader->LoadFromFile(metadata.GetTexturePath(), ctx);
-            if (texture)
+            auto loader = TextureLoader(); // or Gx::ResourceLoaderFactory::CreateLoader<sf::Texture>();
+            Gx::ResourcePtr<sf::Texture> texture = loader->LoadFromFile(metadata.GetTexturePath(), ctx);
+            if (!texture)
                 return nullptr;
 
             // Construct the sprite with the texture
-            auto sprite = std::make_unique<Gx::Sprite>(&texture.get());
+            auto sprite = std::make_unique<Gx::Sprite>(*texture.get());
             
             // Set the rest of the attributes from the metadata
             sprite->SetPosition(metadata.GetPosition());
@@ -222,8 +222,8 @@ class SpriteLoader : public Gx::ResourceLoader
             if (ctx.Available())
             {
                 // You don't have to manage the texture since it is already stored inside the resource manager
-                auto& texture = ctx.Acquire<sf::Texture>(metadata.GetTexturePath()); // Accept string that represents resource id
-                                                                                     // If the resource is not found, it will be evaluated as both a resource path and a resource id
+                sf::Texture& texture = ctx.Acquire<sf::Texture>(metadata.GetTexturePath()); // Accept string that represents resource id
+                                                                                            // If the resource is not found, it will be evaluated as both a resource path and a resource id
                 sprite = std::make_unique<Gx::Sprite>(texture);
             }
             else 
