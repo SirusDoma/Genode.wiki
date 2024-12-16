@@ -15,6 +15,15 @@ cmake --build ./build --config Release
 
 Genode requires `sfml-system`, `sfml-audio`, `sfml-graphics` and `sfml-window`. Unlike SFML, each module in Genode is not designed to be compiled or distributed individually. As such, omitting one of these dependencies may result in a compilation error (it is untested)
 
+## Tutorials
+The following articles introduce modules that teach how to build your game with Genode. It is strongly recommended to read the articles in the following order, which follows low-level to high-level abstraction, so you can decide the right amount of abstraction you need and become familiar with the areas of implementations that you wish to optimize later:
+
+1. [Entities](https://github.com/SirusDoma/Genode/wiki/Entities)
+2. [Tasks](https://github.com/SirusDoma/Genode/wiki/Tasks)
+3. [Graphics](https://github.com/SirusDoma/Genode/wiki/Graphics)
+4. [IO](https://github.com/SirusDoma/Genode/wiki/IO)
+5. [Scene Graph](https://github.com/SirusDoma/Genode/wiki/Scene-Graph)
+
 ## Quick Start
 Genode primarily uses `SceneGraph` as its building block. However, you can always omit some of these components and roll out your implementation. This could be useful if you're particular about performance and/or implementation in specific areas. See [Only pay for what you use](https://github.com/SirusDoma/Genode?tab=readme-ov-file#only-pay-for-what-you-use) for more details.
 
@@ -120,5 +129,3 @@ int main(int argc , char** argv)
     return myGame.Start();
 }
 ```
-
-More detailed tutorials are still work in progress
