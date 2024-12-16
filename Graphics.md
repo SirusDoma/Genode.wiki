@@ -192,3 +192,10 @@ surface.Render(batch);
 
 > [!note]
 > Sprite Batch support dealing with multiple renderable objects with different textures. However, using a single texture will yield the best performance. The best practice is to keep the number of textures as low as possible in any scenario.
+
+## Limitations
+`Gx::SpriteBatch` has limitations compared to a normal render surface typically made to directly work with `sf::RenderTarget`.
+
+- It cannot render `sf::VertexBuffer` since they're already live in GPU.
+- It doesn't have a view.
+- Render states such as blending mode and shader must be consistent across render calls between objects rendered to the batch.
