@@ -310,6 +310,12 @@ container.Run(fade);
 > [!caution]
 > When using this overload, you are responsible for ensuring the task is alive while running inside the container. Otherwise, it is undefined behavior, and memory corruption may occur.
 
+> [!important]
+> The task that started via the `Run` call will not updated immediately and will be updated in the next `Update()` frame. 
+> Therefore, you should exercise extra caution when altering the task states as it may affect the initial values of task states for certain types of tasks.  
+>
+> See [Tween](https://github.com/SirusDoma/Genode/wiki/Tasks#tween) documentation for more details.
+
 ### Stopping tasks
 You can stop a task directly from the task `std::weak_ptr`; The task will removed in the next `Update` cycle of `Gx::TaskContainer`. However, you can stop it via the container by using a reference
 
