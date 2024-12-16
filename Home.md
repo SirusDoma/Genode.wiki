@@ -21,8 +21,9 @@ The following articles introduce modules that teach how to build your game with 
 1. [Entities](https://github.com/SirusDoma/Genode/wiki/Entities)
 2. [Tasks](https://github.com/SirusDoma/Genode/wiki/Tasks)
 3. [Graphics](https://github.com/SirusDoma/Genode/wiki/Graphics)
-4. [IO](https://github.com/SirusDoma/Genode/wiki/IO)
-5. [Scene Graph](https://github.com/SirusDoma/Genode/wiki/Scene-Graph)
+4. [System](https://github.com/SirusDoma/Genode/wiki/System)
+5. [IO](https://github.com/SirusDoma/Genode/wiki/IO)
+6. [Scene Graph](https://github.com/SirusDoma/Genode/wiki/Scene-Graph)
 
 ## Quick Start
 Genode primarily uses `SceneGraph` as its building block. However, you can always omit some of these components and roll out your implementation. This could be useful if you're particular about performance and/or implementation in specific areas. See [Only pay for what you use](https://github.com/SirusDoma/Genode?tab=readme-ov-file#only-pay-for-what-you-use) for more details.
