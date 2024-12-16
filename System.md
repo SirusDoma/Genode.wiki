@@ -42,7 +42,11 @@ Here's what a minimum example of `Gx::Application` implementation would look lik
 class MyAwesomeGame : public Gx::Application
 {
 public:
-    using Gx::Application::Application; // forward constructors
+    // Application constructor
+    MyAwesomeGame(std::string title, const sf::VideoMode& mode, const sf::View& view, const bool fullScreen, const sf::ContextSettings& settings) :
+        Gx::Application(std::move(title), mode, view, fullScreen, settings)
+    {
+    }
 
 protected:
     void Boot() override
