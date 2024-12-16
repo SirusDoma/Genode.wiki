@@ -56,7 +56,7 @@ Parameters:
 
 This class has a few states to indicate the status of the animation that can be retrieved by calling `GetState()`:
 
-- `Initial`: Animation is in the initial state, indicating the instance has been created or animation has been reset.
+- `Initial`: Animation is in the initial state, indicating the instance has been created or the animation has been reset.
 - `Running`: Animation is currently running
 - `Stopped`: Animation is interrupted and no longer running; the last activated frame remains active.
 - `Completed`: Animation is completed; the last activated frame remains active.
