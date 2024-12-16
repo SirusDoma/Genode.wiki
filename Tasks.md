@@ -6,7 +6,7 @@ The task classes represent the implementation of running logic that can be compl
 - `Initial`: The task is in the initial state, indicating the instance has been created, or the task has been reset.
 - `Running`: The task is currently running.
 - `Stopped`: The task is interrupted and no longer running; All internal states of the task are left as-is.
-- `Completed`: The task is completed; All internal states of the task are at the expected terminal state.
+- `Completed`: The task is completed; All internal states of the task are at the expected terminal values.
 
 ## Starting a task
 Like `Gx::Animation`, you must call `Update()` with the delta frame time in your game loop to start and run the task after creating the task instance. You don't have to check the task state before calling the `Update()` function because it will determine its state and only perform the logic when the task is in the appropriate state.
