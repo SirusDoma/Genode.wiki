@@ -335,6 +335,36 @@ The `Gx::SceneDirector` implements `Gx::Renderable`, `Gx::Updatable`, and `Gx::I
 
 The `Gx::SceneDirector` will only keep one scene object alive at a time. The scene object is created whenever you activate a scene via the `Present` or `Dismiss` function. If another scene is presented beforehand, it will be destroyed. Scene object creation is based on the deserializer specified during the scene registration. The registration itself could be implicitly called by the `Gx::SceneDirector` when possible.
 
+## Using director with application
+By default, `Gx::Application` creates and manages a `Gx::SceneDirector` for you. The application instance automatically forwards the lifecycle call events such as `Render`, `Update`, and `Input`.
+
+Use `GetSceneDirector()` to get the scene director instance from the application instance.
+
+```cpp
+class MyAwesomeGame : public Gx::Application
+{
+public:
+    // Application constructor
+    MyAwesomeGame(std::string title, const sf::VideoMode& mode, const sf::View& view, const bool fullScreen, const sf::ContextSettings& settings) :
+        Gx::Application(std::move(title), mode, view, fullScreen, settings)
+    {
+    }
+
+protected:
+    void Boot() override 
+    {
+        // Implement your game initialization here..
+
+        // ...
+
+        // You can Register scenes and Present the initial scene here
+        GetSceneDirector().Present<MyAwesomeScene>();
+    }
+
+    // The rest of your application implementation..
+}
+```
+
 ## Creating director
 You don't have to create `Gx::SceneDirector` manually when you're using `Gx::Application`. Use the director provided by the application class, which can be retrieved by calling `GetSceneDirector()`.
 
