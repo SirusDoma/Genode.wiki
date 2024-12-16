@@ -1,5 +1,7 @@
 # Overview
-The Scene Graph module is the highest-level abstraction in Genode. It contains the core building block components for your game logic. Almost every other module class in Genode can be heavily incorporated with the usage of `SceneGraph` classes that allow you to choose the right amount of abstraction based on your requirements. Thus, it is highly recommended that you explore all other modules' documentation first before reading further.
+The Scene Graph module is the highest-level abstraction in Genode. It contains the core building block components for your game logic.  
+
+Almost every other module class in Genode can be heavily incorporated with the usage of `SceneGraph` classes that allow you to choose the right amount of abstraction based on your requirements. Thus, it is highly recommended that you explore all other modules' documentation first before reading further.
 
 > [!important]
 > Genode `SceneGraph` module employ *Inheritance over Composition* as its current implementation. It relies on virtual inheritance to describe the overall scene hierarchy and provides convenience functionalities. 
