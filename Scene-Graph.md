@@ -429,6 +429,10 @@ director.Register<MyScene>([] (const Gx::ResourceContext& ctx)
 });
 ```
 
+> [!important]
+> Using the default `Register` will prevent the scene header from using class forwarding of its dependencies regardless of whether the parameter is a pointer or reference.
+> The `Gx::SceneDirector` needs to determine whether the scene is constructible via System Context. Thus, it is impossible to do so when one or more dependencies are forwarded because they're not concrete types.
+
 ## Presenting a Scene
 Use the `Present<T>` function to create and activate a scene. The scene object will be made based on how it was registered. `Present` has several overloads that could affect how the scene is created and initialized.
 
