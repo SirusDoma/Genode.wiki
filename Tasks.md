@@ -59,7 +59,7 @@ fade.Update(delta);
 
 // ... Complete the fade manually. 
 // "someEntity" opacity will be set to 255
-fade.Reset();
+fade.Complete();
 ```
 
 > [!important]
