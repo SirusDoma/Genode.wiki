@@ -3,7 +3,7 @@ The task classes represent the implementation of running logic that can be compl
 
 `Gx::Task` has 4 states that represent the status of the task object:
 
-- `Initial`: The task is in the initial state, indicating the instance has been created, or animation has been reset.
+- `Initial`: The task is in the initial state, indicating the instance has been created, or the task has been reset.
 - `Running`: The task is currently running
 - `Stopped`: The task is interrupted and no longer running; All internal states of the task are left as-is.
 - `Completed`: The task is completed; All internal states of the task are at the expected terminal state.
