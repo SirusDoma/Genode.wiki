@@ -5,28 +5,61 @@ As the name suggests, this project is on the contrary side of other common engin
 
 # Getting Started
 ## Integration
-The easiest way to use Genode in the current form is to drop entire `src` and `include` directly into your SFML game source tree. No particular macros or configuration are required.
+Genode is a standard CMake project that builds as a static library. It can be integrated into your game in three ways: as a subdirectory of your source tree, through `FetchContent`, or as a separately built library that you link against.
 
-Alternatively, you can include the CMake project into your project or build the library statically via CMake command, linking it into your project:
+### Adding as a subdirectory
+Place the Genode repository inside your project (e.g., as a git submodule under `modules/Genode`) and add it to your `CMakeLists.txt`:
+
+```cmake
+add_subdirectory(modules/Genode)
+
+target_link_libraries(MyGame PRIVATE Genode)
+```
+
+Genode manages its own dependencies (including SFML) via `FetchContent`, so no additional setup is required beyond a standard CMake configure and build. Linking the `Genode` target is enough: the include directories and the dependencies used by the Genode headers (SFML, fmt, nlohmann_json and Boost.PFR) propagate to the consuming target automatically.
+
+### Using FetchContent
+Alternatively, let CMake download Genode for you:
+
+```cmake
+include(FetchContent)
+
+FetchContent_Declare(
+    Genode
+    GIT_REPOSITORY https://github.com/SirusDoma/Genode.git
+    GIT_TAG        master # or pin a specific commit
+)
+FetchContent_MakeAvailable(Genode)
+
+target_link_libraries(MyGame PRIVATE Genode)
+```
+
+### Building separately
+Genode can also be built on its own and linked into your project manually:
+
 ```shell
 cmake -B ./build -DCMAKE_BUILD_TYPE=Release
 cmake --build ./build --config Release
 ```
 
-Genode requires `sfml-system`, `sfml-audio`, `sfml-graphics` and `sfml-window`. Unlike SFML, each module in Genode is not designed to be compiled or distributed separately. As such, omitting one of those dependencies may result in a compilation error (it is untested)
+The compiled static library is placed in the `bin` directory (override the location with the `OUTPUT_DIR` CMake variable). Link the library into your project and add the `include` directory to your include paths. Since a static library does not carry its dependencies, your project must also link SFML and the rest of the Genode dependencies when building this way.
+
+### Dependencies
+Genode requires `sfml-system`, `sfml-window`, `sfml-graphics`, `sfml-audio` and `sfml-network`. Unlike SFML, each module in Genode is not designed to be compiled or distributed separately. As such, omitting one of those dependencies may result in a compilation error (it is untested)
 
 ## Tutorials
-The following articles introduce the modules and teach you to build your game with Genode. It is strongly recommended to read those articles in the following order, from low- to high-levels of abstraction, so you can decide the right amount of abstraction and become familiar with the layers of implementations that you wish to optimize later:
+The following articles introduce the modules and guide you to build your game with Genode. It is strongly recommended to read those articles in the following order, from low- to high-levels of abstraction, so you can decide the right amount of abstraction and become familiar with the layers of implementations that you wish to optimize later:
 
 1. [Entities](https://github.com/SirusDoma/Genode/wiki/Entities)
 2. [Tasks](https://github.com/SirusDoma/Genode/wiki/Tasks)
 3. [Graphics](https://github.com/SirusDoma/Genode/wiki/Graphics)
 4. [System](https://github.com/SirusDoma/Genode/wiki/System)
 5. [IO](https://github.com/SirusDoma/Genode/wiki/IO)
-6. [Scene Graph](https://github.com/SirusDoma/Genode/wiki/Scene-Graph)
+6. [Network](https://github.com/SirusDoma/Genode/wiki/Network)
+7. [Scene Graph](https://github.com/SirusDoma/Genode/wiki/Scene-Graph)
 
 ## Quick Start
-Genode primarily uses `SceneGraph` as its building block. However, you can always omit some of these components and roll out your implementation. This could be useful if you're particular about performance and/or implementation in specific areas. See [Only pay for what you use](https://github.com/SirusDoma/Genode?tab=readme-ov-file#only-pay-for-what-you-use) for more details.
+Genode primarily uses `SceneGraph` as its building block at the high level. However, you can always omit some of these components and roll out your implementation. This could be useful if you're particular about performance and/or implementation in specific areas. See [Only pay for what you use](https://github.com/SirusDoma/Genode?tab=readme-ov-file#only-pay-for-what-you-use) for more details.
 
 Typically, you will need to implement these 2 classes:
 - `Gx::Application`
@@ -35,7 +68,7 @@ Typically, you will need to implement these 2 classes:
 ### `Gx::Application`
 This class represents your application class; it provides some simple lifecycle events, such as `Boot` and `Shutdown`, which will be called when the application is about to start and exit, respectively. Here's how application class would typically look like:
 
-> [!important]
+> [!IMPORTANT]
 > `Gx::Application` is designed to work with a single thread for polling inputs and rendering; it also only supports a single render window at a time. 
 > If this does not fit your use case, use `Gx::SceneDirector` directly or manage `Gx::Scene` objects manually
 
@@ -59,7 +92,8 @@ protected:
         // For example, you can load global resources, load game config, register scene loaders, etc.
         // You should also present your initial scene here
 
-        GetSceneDirector().Present<MyAwesomeScene>();
+        auto& sceneDirector = GetModule<Gx::SceneDirector>();
+        sceneDirector.Present<MyAwesomeScene>();
     }
 
     int Shutdown() override
@@ -128,7 +162,7 @@ int main(int argc , char** argv)
 {
     auto myGame = MyAwesomeGame(
         "My Awesome Game",            // Title bar string
-        sf::VideoMode({1920, 1080}), // sf::VideoMode to initialize the window
+        sf::VideoMode({1920, 1080}),  // sf::VideoMode to initialize the window
         sf::View({0, 0, 1920, 1080}), // Default view of the application
         false                         // Fullscreen mode
     );

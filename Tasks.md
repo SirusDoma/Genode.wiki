@@ -40,7 +40,7 @@ fade.Update(delta);
 fade.Reset();
 ```
 
-> [!important]
+> [!IMPORTANT]
 > The resetting of "internal states" will depend on the implementation details of `Gx::Task`. In other words, it will be your responsibility to define the initial state of the task and override the `Reset()` to reset the states according to your definition.  
 > 
 > For example, the tween classes in Genode will only capture the initial states of the target entity at the first `Update()` call and not in the constructor. This means if `someEntity` 's opacity is changed between the fade constructor and the initial fade update call, the "initial value" of the opacity will be the value when the initial update is called and not when the fade is constructed.
@@ -62,7 +62,7 @@ fade.Update(delta);
 fade.Complete();
 ```
 
-> [!important]
+> [!IMPORTANT]
 > Similar to `Reset()`, you will have to define the terminal state on your own and set all states into the terminal state by overriding the `Complete()` function.
 
 # Built-in tasks
@@ -100,9 +100,9 @@ delay.Update(delta);
 // Create a scheduler object
 Gx::Scheduler scheduler
 (
-    sf::seconds(60),                 // Scheduler will run for 60 seconds
-    sf::seconds(10),                 // Scheduler update callback will be called every 10 seconds for 60 seconds
-    [] (Scheduler& it, double delta) // The scheduler update callback, the delta time is the delta between this callback and previous update callback calls expressed in milliseconds
+    sf::seconds(60),                                      // Scheduler will run for 60 seconds
+    sf::seconds(10),                                      // Scheduler update callback will be called every 10 seconds for 60 seconds
+    [] (const Gx::Scheduler& it, const sf::Time& delta) // The scheduler update callback, the delta time is the time elapsed between this callback and the previous callback call, expressed in sf::Time
     {
         // Note that it is NOT guaranteed it will only be called 6 times (e.g. the callback is called when the task is marked as completed)
         std::cout << "hello from scheduler"; 
@@ -110,9 +110,9 @@ Gx::Scheduler scheduler
 );
 
 // Alternatively, you can schedule a scheduler once, which give you something equivalent to combining Gx::Delay and Gx::Action
-Gx::Scheduler scheduler = Gx::Scheduler::Once(sf::seconds(5.f), [] ()
+Gx::Scheduler scheduler = Gx::Scheduler::Once(sf::seconds(5.f), [] (const Gx::Scheduler& it, const sf::Time& delta)
 {
-    std::cout << "this callback will be called at least once after 5 seconds"
+    std::cout << "this callback will be called at least once after 5 seconds";
 });
 
 // Start and update the scheduler every frame

@@ -2,7 +2,7 @@
 
 The Genode IO module provides resource management for your game, including streamlining resource deserialization, managing resource lifetime, and interacting with the file system. Resource loader factory can also be made to incorporate the [`Gx::Context`](https://github.com/SirusDoma/Genode/wiki/System#context) class, allowing you to create a complex resource loader.
 
-> [!note]
+> [!NOTE]
 > Currently, Genode does not streamline how you serialize your game resources. However, it provides minimum functionalities for writing data into the local disk. That is hopefully adequate for general use cases.
 
 # File System
@@ -56,7 +56,7 @@ Load the archive from a file. Return `true` when the file is supported by the ar
 
 By default, the archive class sets the prefix by using the given file name without extension upon loading (e.g., Calling `LoadFromFile("bgEffect.zip");` will yield the "bgEffect" prefix.
 
-> [!note]
+> [!NOTE]
 > All pure abstract functions in `Gx::FileSystemController` are remain pure abstract in `Gx::Archive`.  
 > Therefore, you must still implement them when using `Gx::Archive`.
 
@@ -82,11 +82,11 @@ Gx::FileSystem::Dismount(*bgm);
 ## Local File System
 `Gx::LocalFileSystem` is a built-in `Gx::FileSystemController` implementation that deals with physical files in the local disks. It is a singleton class that can be accessed via `Gx::LocalFileSystem::Instance()`.
 
-In addition to standard `Gx::FileSystemController` functions, `Gx::FileSystem` can have asset paths that can be associated by calling `AddAssetPath`. This will allow you to specify a relative path to the asset paths you've added in every local file system function.
+In addition to standard `Gx::FileSystemController` functions, `Gx::LocalFileSystem` can have asset paths that can be associated by calling the static `AddAssetPath` function. This will allow you to specify a relative path to the asset paths you've added in every local file system function. The registered asset paths can be inspected via the static `GetAssetPaths` function.
 
 ```cpp
 // Add "/some/root/path" as one of the asset paths
-Gx::LocalFileSystem::Instance().AddAssetPath("/some/root/path");
+Gx::LocalFileSystem::AddAssetPath("/some/root/path");
 // You can add more asset path here if needed!
 
 // The file system will look up "some_file.dat"
@@ -94,7 +94,9 @@ Gx::LocalFileSystem::Instance().AddAssetPath("/some/root/path");
 auto size = Gx::LocalFileSystem::Instance().GetFileSize("some_file.dat");
 ```
 
-> [!note]
+`Gx::LocalFileSystem` also provides static `GetWorkingDirectory` and `SetWorkingDirectory` functions to inspect and change the working directory that relative paths are resolved against.
+
+> [!NOTE]
 > `Gx::LocalFileSystem::Instance()` is mounted to the `Gx::FileSystem` by default, so you don't have to mount it manually.
 
 # Loading a resource
@@ -103,17 +105,17 @@ Use the `Gx::ResourceLoader` interface to implement resource-loading logic for a
 By default, the framework provides three built-in resource loaders: `Gx::TextureLoader`, `Gx::FontLoader`, and `Gx::SoundBufferLoader`. They are also automatically registered within `Gx::ResourceLoaderFactory`, so you don't have to register them manually.
 
 ## Basic resource loading
-A valid `Gx::ResourceLoader` implementation must override the `LoadFromFile`, `LoadFromMemory`, and `LoadFromStream` functions, which describe how a resource should be loaded from three different sources, respectively.
+A valid `Gx::ResourceLoader` implementation must override the `LoadFromFile`, `LoadFromMemory`, and `LoadFromStream` functions, which describe how a resource should be loaded from three different sources, respectively. The template parameter of `Gx::ResourceLoader<T>` determines the resource type the loader produces. Additionally, a loader may override `LoadFromJson` to support loading from an in-memory JSON document (it throws `Gx::NotSupportedException` by default).
 
 Typically, a `Gx::ResourceLoader` for `sf::Texture` will look something like this:
 ```cpp
-class TextureLoader : public Gx::ResourceLoader
+class TextureLoader : public Gx::ResourceLoader<sf::Texture>
 {
     public:
-        Gx::ResourcePtr<sf::Texture> LoadFromFile(const std::string& path, Gx::ResourceContext&)
+        Gx::ResourcePtr<sf::Texture> LoadFromFile(const std::filesystem::path& path, const Gx::ResourceContext&) const override
         {
             auto texture = std::make_unique<sf::Texture>();
-            if (!texture->loadFromFile(Gx::LocalFileSystem::Instance().GetFullName(path)))
+            if (!texture->loadFromFile(path))
                 return nullptr;
             
             return texture; // return as std::unique_ptr with a custom deleter (Gx::ResourcePtr)
@@ -127,7 +129,7 @@ TextureLoader loader;
 auto texture = loader.LoadFromFile("/path/to/texture.png", Gx::ResourceContext::Default);
 ```
 
-> [!important]
+> [!IMPORTANT]
 > The best practice is always to incorporate `Gx::FileSystem` whenever you need to do an IO operation when loading a resource. Such as when you need to read a file or open a file as an `sf::InputStream`.
 
 ## Resource loading using a metadata
@@ -137,10 +139,10 @@ You may notice that the `LoadFromFile` function does not provide additional para
 For example, the path parameter in the `LoadFromFile` function should accept the filename of the metadata/definition file instead of the path of the actual texture file itself.
 
 ```cpp
-class CustomTextureLoader : public Gx::ResourceLoader
+class CustomTextureLoader : public Gx::ResourceLoader<sf::Texture>
 {
     public:
-        Gx::ResourcePtr<sf::Texture> LoadFromFile(const std::string& path, Gx::ResourceContext&)
+        Gx::ResourcePtr<sf::Texture> LoadFromFile(const std::filesystem::path& path, const Gx::ResourceContext&) const override
         {
             auto texture = std::make_unique<sf::Texture>();
             auto metadata = //.. load your metadata from the given path
@@ -172,10 +174,10 @@ Note that an independent resource loader without `Gx::ResourceManager` will be u
 Consider the following example where a `SpriteLoader` needs to load the corresponding `sf::Texture` to construct a `Gx::Sprite` instance.
 
 ```cpp
-class SpriteLoader : public Gx::ResourceLoader
+class SpriteLoader : public Gx::ResourceLoader<Gx::Sprite>
 {
     public:
-        Gx::ResourcePtr<Gx::Sprite> LoadFromFile(const std::string& path, Gx::ResourceContext& ctx)
+        Gx::ResourcePtr<Gx::Sprite> LoadFromFile(const std::filesystem::path& path, const Gx::ResourceContext& ctx) const override
         {
             auto metadata = // ... load metadata from the given "path" which can be a json/xml file
             
@@ -211,10 +213,10 @@ auto sprite = loader.Load("/path/to/sprite/metadata.json", Gx::ResourceContext::
 If a `Gx::ResourceManager` is bound to the `Gx::ResourceContext`, you can use the context to load or resolve the resource from the `Gx::ResourceManager` automatically. Use `Gx::ResourceContext::Available()` to check whether a resource manager is available.
 
 ```cpp
-class SpriteLoader : public Gx::ResourceLoader
+class SpriteLoader : public Gx::ResourceLoader<Gx::Sprite>
 {
     public:
-        Gx::ResourcePtr<Gx::Sprite> LoadFromFile(const std::string& path, Gx::ResourceContext& ctx)
+        Gx::ResourcePtr<Gx::Sprite> LoadFromFile(const std::filesystem::path& path, const Gx::ResourceContext& ctx) const override
         {
             Gx::ResourcePtr<Gx::Sprite> sprite = nullptr;
             auto metadata = // ... load metadata from the given "path" which can be a json/xml file
@@ -279,10 +281,12 @@ To create the registered resource loader from the factory, call `CreateLoader` w
 auto loader = Gx::ResourceLoaderFactory::CreateLoader<Gx::Sprite>();
 ```
 
-> [!important]
+A resource type can also be associated with multiple loaders by registering each of them under a distinct id via the `Register` overloads that accept an id (by default, the id is the resource type name). Use the matching `CreateLoader<R>(id)` overload to create a loader by its id.
+
+> [!IMPORTANT]
 > When you manage your resource with `Gx::ResourceManager`, it is highly recommended that you register all your loaders into the `Gx::ResourceLoaderFactory` so that the resource manager can resolve the appropriate resource loader and load the resource for you when needed.
 
-> [!note]
+> [!NOTE]
 > `Gx::TextureLoader`, `Gx::FontLoader`, and `Gx::SoundBufferLoader` are automatically registered within `Gx::ResourceLoaderFactory`, so you don't have to register them manually.
 
 ### Associating resource loader with a derivative resource type
@@ -292,7 +296,7 @@ Sometimes, you may want to create an entity that shares the same properties as t
 class MyCustomEntity : public Gx::Sprite, public Gx::Updatable 
 {
 protected:
-    void Update(const double delta) override
+    void Update(const sf::Time& delta) override
     {
         // your custom entity logic here..
     }
@@ -303,35 +307,33 @@ protected:
 
 By default, you cannot use `Gx::ResourceLoaderFactory::Register` because it only binds one resource loader class with a resource type at a time, and duplicating the `SpriteLoader` logic would be tedious, repetitive, and prone to error in the long run.
 
-To solve this, use `Gx::ResourceLoaderFactory::RegisterDerived` to associate a resource loader already associated with a parent resource type. You can bind multiple derived resource types at a time.
+To solve this, use `Gx::ResourceLoaderFactory::Map` to associate a derived resource type with the resource loader that is registered for its base type. You can map multiple derived resource types at a time.
 
 ```cpp
 // Associate Gx::Sprite with SpriteLoader
 Gx::ResourceLoaderFactory::Register<Gx::Sprite, SpriteLoader>();
 
-// Associate the resource loader that was associated with Gx::Sprite with the MyCustomEntity
-Gx::ResourceLoaderFactory::RegisterDerived<Gx::Sprite, MyCustomEntity>();
+// Map the derived types to the resource loader that was associated with Gx::Sprite
+Gx::ResourceLoaderFactory::Map<Gx::Sprite, MyCustomEntity, MyAnotherCustomEntity>();
 
 // Alternatively, you can specify how the resource should be constructed when `Instantiate` is called
-Gx::ResourceLoaderFactory::RegisterDerived<Gx::Sprite, MyCustomEntity>([] (Gx::ResourceContext& ctx) -> Gx::ResourcePtr<MyCustomEntity>
+Gx::ResourceLoaderFactory::Map<Gx::Sprite, MyCustomEntity>([] (const Gx::ResourceContext& ctx) -> std::unique_ptr<MyCustomEntity>
 {
     return std::make_unique<MyCustomEntity>();
 });
 
-// You can also bind another derived resource type as many times as you like
-Gx::ResourceLoaderFactory::RegisterDerived<Gx::Sprite, MyAnotherCustomEntity>();
-
 // Create a resource loader for the derived type
+// The returned loader loads the resource with the base loader logic but produces MyCustomEntity instances
 auto loader = Gx::ResourceLoaderFactory::CreateLoader<MyCustomEntity>();
 ```
 
 You will then have to use `Instantiate()` in your resource loader to instantiate a resource with the correct type.
 
 ```cpp
-class SpriteLoader : public Gx::ResourceLoader
+class SpriteLoader : public Gx::ResourceLoader<Gx::Sprite>
 {
     public:
-        Gx::ResourcePtr<Gx::Sprite> LoadFromFile(const std::string& path, Gx::ResourceContext& ctx)
+        Gx::ResourcePtr<Gx::Sprite> LoadFromFile(const std::filesystem::path& path, const Gx::ResourceContext& ctx) const override
         {
             // Use `Instantiate()` to create a correct type of resource
             Gx::ResourcePtr<Gx::Sprite> sprite = Instantiate(ctx); 
@@ -343,8 +345,49 @@ class SpriteLoader : public Gx::ResourceLoader
 };
 ```
 
-> [!important]
-> `Register` and `RegisterDerived` calls can be out-of-order. However, the parent resource type must be associated with the appropriate resource loader when a resource loader for the derived type is requested.
+> [!IMPORTANT]
+> Unlike `Register`, `Map` calls cannot be out-of-order: the base resource type must already be associated with a resource loader when `Map` is called. Otherwise, `Gx::Exception` is thrown.
+
+### Registration and removal contract
+A resource loader class can observe when it is registered to or removed from the factory by providing the static `OnRegistered` and `OnRemoved` functions. `Gx::ResourceLoader<T>` declares them as no-op defaults, so implementing them in your loader is optional.
+
+- `OnRegistered(id, builder)` is called when the loader is registered, with the id under which it was registered and the builder function the factory uses to construct instances of the registered loader (`Gx::ResourceLoader<T>::Builder`).
+- `OnRemoved(id)` is called when that registration is removed via `Remove`.
+
+The contract is called uniformly by every `Register` overload, including the builder-based overloads (which take the loader type explicitly, e.g., `Register<Gx::Sprite, SpriteLoader>(builder)`), so a loader can rely on the hooks regardless of how it was registered.
+
+A typical use case is to keep the loader self-contained: the loader performs its own `Map` calls for the derived types it supports when it is registered, instead of requiring the application bootstrap code to know about them.
+
+```cpp
+class SpriteLoader : public Gx::ResourceLoader<Gx::Sprite>
+{
+    public:
+        static void OnRegistered(const std::string& id, const Builder& builder)
+        {
+            // Map the derived types whenever this loader is registered
+            Gx::ResourceLoaderFactory::Map<Gx::Sprite, MyCustomEntity, MyAnotherCustomEntity>();
+        }
+
+        static void OnRemoved(const std::string& id)
+        {
+            // Undo whatever OnRegistered did, if necessary
+        }
+
+        // Implement LoadFromFile, LoadFromMemory and LoadFromStream here..
+};
+```
+
+> [!NOTE]
+> Registrations can use ids of any comparable type, and the hooks receive the id with the type it was registered with.
+> The base declarations are therefore templates on the id type (`template<typename U> static void OnRegistered(const U&, const Builder&)`); a loader that is only registered with string ids can simply implement them with `const std::string&` as shown above.
+
+### Removing a resource loader
+Use `Remove<R>()` to remove every resource loader associated with the specified resource type, or `Remove<R>(id)` to remove a specific registration by its id. Both overloads return `false` when there is nothing to remove, and both trigger the `OnRemoved` contract of the removed loaders.
+
+```cpp
+// Remove all loaders associated with Gx::Sprite
+Gx::ResourceLoaderFactory::Remove<Gx::Sprite>();
+```
 
 ### Use system context to create a resource loader
 `Gx::ResourceLoaderFactory` automatically binds the root system context attached to the `Gx::Application` when you create an instance of `Gx::Application`. This allows the factory to perform dependency injection when creating a loader.
@@ -381,7 +424,7 @@ protected:
     void Boot() override
     {
         // Configure the resource loader config
-        GetContext().Provide<ResourceLoaderConfig>([] (auto& ctx)
+        GetModule<Gx::Context>().Provide<ResourceLoaderConfig>([] (auto& ctx)
         {
             auto config = std::make_unique<ResourceLoaderConfig>();
             // Load your config here..
@@ -405,7 +448,7 @@ The `Gx::ResourceContainer<T>` class provides a central point to store, access a
 
 When you create or store resources inside the container, their lifetime is bound to the container's lifetime. Therefore, whenever the `Gx::ResourceContainer` object gets destroyed, all resources inside it will also be destroyed. By design, the container prevents you from regaining ownership of the resources.
 
-> [!note]
+> [!NOTE]
 > Sharing ownership or Dynamic Resource Allocation is micro-optimization that Genode avoids. The idea is to allocate the resources when they are actually needed and de-allocate them when no longer needed; this will reduce the memory usage required by the resources.
 > 
 > However, Dynamic allocation/de-allocation by sharing ownership can be hard to maintain. Improper implementation may cause circular dependencies that could lead to memory leaks as the resource potentially never gets destroyed. It's often unclear when the resource gets allocated or destroyed since everything becomes implicit. Some applications that are particular with their resource management may find it undesirable.
@@ -444,7 +487,7 @@ Gx::Sprite& sprite = container.Store(
     // The following block will not be executed if Gx::CacheMode::Reuse is used and a resource associated with "my-sprite" id exists within the container
     [&] () 
     {
-        auto loader = Gx::ResourceLoaderFactory::CreateResourceLoaderFor<sf::Texture()>();
+        auto loader = Gx::ResourceLoaderFactory::CreateLoader<sf::Texture>();
         return loader->LoadFromFile("some/path/to/my/sprite.json", Gx::ResourceContext::Default); // return as Gx::ResourcePtr
     }, 
     Gx::CacheMode::Reuse
@@ -508,7 +551,7 @@ Gx::ResourceContainer<Gx::Sprite> container();
 container.Clear();
 ```
 
-> [!caution]
+> [!CAUTION]
 > Make sure you no longer use the non-owning resource pointer once the resource is deleted from the container. Otherwise, it will lead to undefined behavior and may cause your game to crash!
 
 # Manage multi-type resources
@@ -550,10 +593,10 @@ resources.AddFromDeserializer<sf::Texture>
 );
 ```
 
-> [!important]
+> [!IMPORTANT]
 > `Gx::ResourceManager` relies on `Gx::ResourceLoaderFactory` to create a resource loader for the requested type. Therefore, you must register the appropriate `Gx::ResourceLoader` to `Gx::ResourceLoaderFactory` to make these functions work properly.
 
-> [!note]
+> [!NOTE]
 > Similar to the `Gx::ResourceContainer`, the sources or deserializer won't be evaluated when you're using `Gx::CacheMode::Reuse` and the specified resource id is exists within the resource manager.
 
 ## Resource instantiation
@@ -571,6 +614,6 @@ Gx::ResourcePtr<Gx::Sprite> anotherSprite = resources.Instantiate<Gx::Sprite>("m
 
 Note that the function returns `Gx::ResourcePtr`, and the ownership of the instantiated resource belongs to you, not the `Gx::ResourceManager`. Therefore, it will not be destroyed when `Gx::ResourceManager` is destroyed. You will also be unable to locate the resource via the `Find` function.
 
-> [!caution]
+> [!CAUTION]
 > The resource is instantiated via the copy constructor. As such, you cannot instantiate resources if the type is not copiable.
 

@@ -15,7 +15,7 @@ When you draw a renderable object as a`sf::Drawable` object, the `Render` functi
 Genode uses the `Render` term rather than `draw`, but they're essentially the same.
 
 ## `Gx::Updatable`
-This interface represents an entity that can be updated every frame via `Update(double delta)`. Unlike `Render` or `draw`, `Update` is a mutable (non-const) function. The `delta` is expressed in milliseconds.
+This interface represents an entity that can be updated every frame via `Update(const sf::Time& delta)`. Unlike `Render` or `draw`, `Update` is a mutable (non-const) function. The `delta` represents the time elapsed since the last frame, expressed in `sf::Time`.
 
 ## `Gx::Inputable`
 This interface represents an entity that can receive user input.
@@ -38,14 +38,14 @@ public:
 
 private:
 
-    void Update(const double delta) override
+    void Update(const sf::Time& delta) override
     {
         // Move entity to the right by 100px every second
         m_elapsed += delta;
-        if (m_elapsed >= 1000)
+        if (m_elapsed >= sf::seconds(1))
         {
-            move({100, 0});    // move() is defined by sf::Transformable
-            m_elapsed -= 1000; // reset timer duration
+            move({100, 0});                // move() is defined by sf::Transformable
+            m_elapsed -= sf::seconds(1); // reset timer duration
         }
     }
 
@@ -74,7 +74,7 @@ private:
 
     sf::VertexArray m_vertices;
     sf::Texture m_texture;
-    double m_elapsed;
+    sf::Time m_elapsed;
 };
 ```
 
@@ -83,7 +83,7 @@ You can then use this class as if it were a built-in SFML/Genode class:
 ```cpp
 
 MyEntity entity;
-double delta = // compute delta each frame..
+sf::Time delta = // compute delta each frame..
 
 // you can transform it
 entity.setPosition(10.f, 50.f);

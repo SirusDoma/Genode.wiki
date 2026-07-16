@@ -3,31 +3,35 @@ The Scene Graph module is the highest-level abstraction in Genode. It contains t
 
 Almost every other module class in Genode can be heavily incorporated with the usage of `SceneGraph` classes that allow you to choose the right amount of abstraction based on your requirements. Thus, it is highly recommended that you explore all other modules' documentation first before reading further.
 
-> [!important]
-> Genode `SceneGraph` module employ *Inheritance over Composition* as its current implementation. It relies on virtual inheritance to describe the overall scene hierarchy and provides convenience functionalities. 
-> This may introduce performance overhead when dealing with thousands or millions of objects, especially if they have complex hierarchies.
->
-> If you wish to use the *Composition over Inheritance* approach such as [ECS](https://en.wikipedia.org/wiki/Entity_component_system), you should override the `Update` and `Render` functions in your `Gx::Scene` implementation to update and render your objects by yourself and avoid adding node objects to the scene directly via `AddChild`. You also shouldn't use the [Container](#containers) based functions when doing this.
->
-> You will still have to pay the price of virtual inheritance for using the `Gx::Scene` class because the class uses it. However, the cost should be negligible because it will be the only class that uses virtual inheritance, at least from the Genode side.
-
 # Node
 The `Gx::Node` class represents a fundamental building block in the scene graph hierarchy. As a core structural unit, a node object can be considered a container that can hold other nodes and has transformation properties—hence, it implements `Gx::Transformable`.
 
 This parent-child structure simplifies complex scene composition. For instance, attaching multiple nodes to another single node object allows you to logically group related nodes that can be manipulated easily, such as applying transformations (like position, rotation, scale) that cascade down the hierarchy.
 
-> [!caution]
+> [!CAUTION]
 > The nodes hold non-owning pointers of their children, and you are responsible for ensuring the lifetime of objects in the hierarchy. This allows you to modify hierarchy (such as removing a child from a node and adding it to a different node) without having to construct and destroy node objects.
 
-> [!warning]
+> [!WARNING]
 > `Gx::Node` by default is conditionally copyable: it can only be copied if it has no child. The copy constructor will throw `Gx::InvalidOperationException` if you're trying to copy a node that has children. This is because it is not trivial to perform a deep clone of a node object and its hierarchy without imposing an intrusive interface such as a clonable interface.
 >
 > Rather than making a copy, you should write a function or a factory class to re-create an object from scratch based on the node properties.
 > For this reason, exercise extra caution when instantiating a node object via [`Gx::ResourceManager::Instantiate`](https://github.com/SirusDoma/Genode/wiki/IO#resource-instantiation)!
 
-> [!important]
+> [!IMPORTANT]
 > In Genode, a node object is not strictly a renderable element. They can be objects with no visual properties but are still transformable.
 > For example, you can create an audio listener as a node object. This object then would use the transform properties to represent the position of the audio listener in 2D space.
+
+## Version
+Every node carries a version number that can be retrieved via `GetVersion()`. The version is intended for observation by consumers that care about the node: when the version changes, it indicates that the node has changed in a way that is considered significant, and consumers that store the node structure or other important information derived from it may need to rebuild their caches.
+
+The version changes whenever the node structure or identity changes:
+
+- `AddChild`, `RemoveChild`, and `ClearChildren` yield a new version because the set of children has changed.
+- `SetName` and `SetTag` also yield a new version. Name and Tag are considered important because they may change how children and parents are populated (e.g., lookups via `GetChildByName`, `GetChildrenByTag`, or `Match`) and could significantly change the overall node structure.
+
+The built-in containers use this mechanism to avoid repeating expensive work. For example, `Gx::RenderableContainer` no longer downcasts every child to `Gx::Renderable` on every frame; instead, it caches the `Gx::Renderable` pointers of its children and only repopulates them when the node version changes. This removes the per-frame cost of virtual inheritance lookups that previously made deep hierarchies expensive to render.
+
+Derived node implementations can change the version via the protected `SetVersion()` function. Be mindful when doing so: other consumers may react by repopulating the whole node structure, which can be expensive. The version should monotonically increase in general cases, and it should only change when the node has actually changed in a way that invalidates what consumers may have cached.
 
 # Scene
 The `Gx::Scene` class represents a logical container and organizational root for all elements of a particular segment of your game. In Genode, all these *elements* are expressed as the `Gx::Node` object. Everything in the Scene should be a node object. In fact, the `Gx::Scene` itself implements the `Gx::Node` class.
@@ -108,20 +112,18 @@ protected:
     void Boot() override
     {
         // Register resource loaders to make resource manager works properly
-        Gx::ResourceLoaderFactory<Gx::Sprite, SpriteLoader>();
-        Gx::ResourceLoaderFactory<Gx::Animation, AnimationLoader>();
+        Gx::ResourceLoaderFactory::Register<Gx::Sprite, SpriteLoader>();
+        Gx::ResourceLoaderFactory::Register<Gx::Animation, AnimationLoader>();
 
-        // You can provide the shared resource manager here, but that would be optional unless you have to configure it
-        // GetContext().Provide<Gx::ResourceManager>();
+        // Provide the shared resource manager using the Singleton scope
+        // This makes every scene receive the same resource manager instance via its scene context
+        GetModule<Gx::Context>().Provide<Gx::ResourceManager>(Gx::Context::Scope::Singleton);
 
-        // .. Or you can scope it using Shared scope, this allows the Scene to retrieve this resource manager instance via scene context
-        GetContext().Provide<Gx::ResourceManager>(Gx::Context::Scope::Shared);
-
-        // Note that the Scene construction will always use the root Context
-        // However, the Scene itself will hold the captured (scoped) Context created from the root Context
+        // Note that each Scene holds its own scoped Context created from the root Context
+        // Dependencies provided with the default Local scope are created per scene instead
 
         // Finally, activate the scene by using the provided scene director
-        GetSceneDirector().Present<MyGameScene>();
+        GetModule<Gx::SceneDirector>().Present<MyGameScene>();
     }
 
     int Shutdown() override
@@ -143,7 +145,7 @@ protected:
 - `OnAppClose`: Called when the window is about to close. Return `false` to cancel the close event.
 - `Finalize`: Called when the scene is about to be deactivated. Use this to clean up objects that the scene manually manages.
 
-> [!important]
+> [!IMPORTANT]
 > Using the `Initialize` and `Finalize` functions is strongly recommended instead of constructor and destructor.  
 >
 > Typical functions such as `GetDirector`, `GetContext`, and `Require<T>` will likely not be available in the constructors because the core components have not been initialized when your scene is constructed. Also, some resources and components are not guaranteed to be alive in the destructor either.
@@ -168,22 +170,81 @@ Gx::SceneDirector& director = // ...
 director.Present<MyScene>("this is the message");
 ```
 
-> [!important]
+> [!IMPORTANT]
 > This custom `Initialize` function must use `public` modifier. Otherwise, the `Present` call will cause a compile error.  
 > The default parameterless `Initialize` function will still be called regardless of the existence of the custom initializer function. However, use only one initialize function at a time for the best maintainability.
 
-> [!caution]
+> [!CAUTION]
 > All the parameters' values passed to the `Present` are captured and copied; it is not perfectly forwarded, and thus, all parameters must be copyable.  
 > This is because the current scene will be destroyed after calling `Present`. It makes little sense to forward objects from a scene that would soon be destroyed.
+
+## Context
+Each scene owns its own [System Context](https://github.com/SirusDoma/Genode/wiki/System#context). When a scene is staged by the scene director, a new scope is created from the root context (the context of the `Gx::Application` or the one managed by the `Gx::SceneDirector`), and the scene holds that scope for its entire lifetime. Use `GetContext()` to access it, or the `Require<T>()` shortcut to resolve a dependency from it directly.
+
+The context respects the scope of each dependency:
+
+- Dependencies provided with `Gx::Context::Scope::Local` (the default) are local to the scene scope. Each scene creates its own instances of them, and those instances are destroyed together with the scene when the scene is destroyed.
+- Dependencies provided with `Gx::Context::Scope::Singleton` are shared across scopes. Every scene resolves the same instance, and its lifetime is bound to the root context rather than any scene.
+
+This gives local dependencies a natural per-scene lifetime: state that should not leak between scenes (e.g., a scene-specific resource manager or gameplay systems) can simply be provided with the local scope, and each presented scene will work with a fresh instance.
+
+Note that the scene's `Finalize` runs before the scene object is destroyed, so local dependencies are still available in `Finalize` and may be used for cleanup.
+
+## Presentables
+`Gx::Presentable` represents an object that can be presented by a `Gx::Presentable::Parent` in stack-like order: presenting pushes the object on top of the presentation stack, and only the topmost object can be dismissed. `Gx::Scene` implements `Gx::Presentable::Parent`, making the scene the typical place to present these objects.
+
+The most common presentables are graphical, such as `Gx::Dialog` from the UI module. However, presentables are not limited to graphical objects: anything that needs to be ordered in a stack-like behavior can implement `Gx::Presentable` (e.g., modal states or input capture layers).
+
+Use `Present` to present an object on the scene and `Dismiss` to dismiss the topmost one:
+
+```cpp
+class MyScene : public Gx::Scene
+{
+protected:
+    void Initialize() override
+    {
+        // Present a dialog on top of the scene
+        Present(m_confirmDialog);
+
+        // ...
+
+        // Dismiss the topmost presentable (the dialog in this case)
+        Dismiss();
+    }
+
+private:
+    Gx::Dialog m_confirmDialog;
+};
+```
+
+While presented on a scene, a presentable participates in the scene lifecycle based on the interfaces it implements:
+
+- Presentables that implement `Gx::Renderable` are rendered above the scene children, in presentation order.
+- Presentables that implement `Gx::Updatable` are updated every frame, together with the scene children.
+- Input is exclusive to the topmost presentable: while at least one presentable is presented, only the topmost one receives input (if it implements `Gx::Inputable`), and the scene children do not. This gives presentables a modal behavior by default.
+
+Use `IsPresenting(presentable)` to check whether the specified presentable is currently the topmost one. `Dismiss(presentable)` only succeeds when the specified presentable is the topmost; it returns `false` otherwise, enforcing the stack order.
+
+### Presentation context
+`Present` accepts an optional `Gx::PresentationContext` that describes how the object should be presented; it is delivered to the presentable through the protected `OnPresented` function. For graphical presentables, `Gx::GraphicalPresentationContext` carries the presentation `Bounds` and an `IsCentered` flag. When an object is presented on a scene with the default context, the scene supplies a `Gx::GraphicalPresentationContext` covering the current view size with `IsCentered` enabled, which places the presentable at the center of the view.
+
+Since `Gx::PresentationContext` is an open base struct, custom presentable implementations may define their own context type carrying whatever presentation parameters they need.
+
+### Implementing a presentable
+A `Gx::Presentable` implementation must provide the following functions:
+
+- `Dismiss()`: Dismiss the object from whatever parent is presenting it. A typical implementation forwards the call to the parent received in `OnPresented`.
+- `OnPresented(Parent& parent, const PresentationContext& context)` (protected): Called when the object is presented. Use the context to position or configure the object.
+- `OnDismissed(Parent& parent)` (protected): Called when the object is dismissed.
 
 # Container
 
 The `SceneGraph` module provides built-in containers that simplify the parent-child processing of a node object. These containers are abstract classes that implement `Gx::Node` and can be used as a building block to create a custom node object. By default, the `Gx::Scene` class implements all of these containers.
 
-> [!important]
-> This is where the *Inheritance over Composition* truly starts; it works by heavily relying on virtual inheritance. You should avoid combining these containers in your entity or using these containers' functions via `Gx::Scene` if you wish to roll out your own *Composition over Inheritance* implementation, such as ECS.
+> [!NOTE]
+> These containers rely on virtual inheritance to compose with `Gx::Node`. The typed children of a container (e.g., the `Gx::Renderable` children of a `Gx::RenderableContainer`) are cached and only repopulated when the [node version](#version) changes, so the cost of resolving the child types is not paid on every frame.
 
-> [!note]
+> [!NOTE]
 > These containers do not explicitly check and process the children recursively. You must ensure that the children (particularly the ones that may have nested children) implement the appropriate containers to make every node properly visited and processed.
 
 ## Renderable Container
@@ -236,7 +297,7 @@ container.Input(ev); // This will trigger the input callback of the input1 and t
 ## Render Batch Container
 The `Gx::RenderBatchContainer` represents a container batch of renderable objects. Rendering the container will render all container children that implement `Gx::Renderable` in a single batch. This container implements `Gx::RenderableContainer` and `Gx::UpdatableContainer`.
 
-> [!warning]
+> [!WARNING]
 > The container impose rendering limitations that are subject to the [Sprite Batch limitations](https://github.com/SirusDoma/Genode/wiki/Graphics#limitations).
 
 ```cpp
@@ -257,7 +318,7 @@ The `Gx::TaskContainer` represents a non-copyable container of task objects. Unl
 
 `Gx::TaskContainer` implements `Gx::Updatable`, and it needs to be updated every frame to work correctly.
 
-> [!important]
+> [!IMPORTANT]
 > The container won't manage task objects added via `AddChild`. `Gx::Task` class is not designed to work with `Gx::Node` simultaneously.
 
 ### Starting a task
@@ -307,10 +368,10 @@ auto fade = Gx::Fade(colorable, 255, sf::seconds(5.f);
 container.Run(fade);
 ```
 
-> [!caution]
+> [!CAUTION]
 > When using this overload, you are responsible for ensuring the task is alive while running inside the container. Otherwise, it is undefined behavior, and memory corruption may occur.
 
-> [!important]
+> [!IMPORTANT]
 > The task that started via the `Run` call will not updated immediately and will be updated in the next `Update()` frame. 
 > Therefore, you should exercise extra caution when altering the task states as it may affect the initial values of task states for certain types of tasks.  
 >
@@ -344,7 +405,7 @@ The `Gx::SceneDirector` will only keep one scene object alive at a time. The sce
 ## Using director with application
 By default, `Gx::Application` creates and manages a `Gx::SceneDirector` for you. The application instance automatically forwards the lifecycle call events such as `Render`, `Update`, and `Input`.
 
-Use `GetSceneDirector()` to get the scene director instance from the application instance.
+Use `GetModule<Gx::SceneDirector>()` to get the scene director instance from the application instance.
 
 ```cpp
 class MyAwesomeGame : public Gx::Application
@@ -364,7 +425,7 @@ protected:
         // ...
 
         // You can Register scenes and Present the initial scene here
-        GetSceneDirector().Present<MyAwesomeScene>();
+        GetModule<Gx::SceneDirector>().Present<MyAwesomeScene>();
     }
 
     // The rest of your application implementation..
@@ -372,7 +433,7 @@ protected:
 ```
 
 ## Creating director
-You don't have to create `Gx::SceneDirector` manually when you're using `Gx::Application`. Use the director provided by the application class, which can be retrieved by calling `GetSceneDirector()`.
+You don't have to create `Gx::SceneDirector` manually when you're using `Gx::Application`. Use the director provided by the application class, which can be retrieved by calling `GetModule<Gx::SceneDirector>()`.
 
 If you're not using the application class, create the director by specifying `Gx::RenderSurface` to the constructor. It will be used when a scene needs to get or set a `sf::View` from the actual surface.
 
@@ -381,7 +442,7 @@ Gx::RenderSurface& surface = // ...
 auto director = Gx::SceneDirector(surface);
 ```
 
-> [!note]
+> [!NOTE]
 > An internal [System Context](https://github.com/SirusDoma/Genode/wiki/System#context) will be used instead of the application context when a scene director is created this way.
 
 ## Registering Scene
@@ -411,10 +472,10 @@ Gx::SceneDirector director = // ...
 director.Register<MyScene>();
 
 // Additionally, you may configure the system context here before presenting the scene
-// If you're using application class, do this in the `Boot()` function and use `GetContext()` to retrieve the context
+// If you're using application class, do this in the `Boot()` function and use `GetModule<Gx::Context>()` to retrieve the context
 // Otherwise, use `director.GetContext()` to get the system context managed by the scene director
 
-// Internally, the scene will be created using a System Context `Create<T>` function when it is presented
+// Internally, the scene will be created using the System Context `Instantiate<T>` function within a new scope when it is presented
 ```
 
 In some cases, you may wish to specify the scene instantiation manually or to make your scene deserializable from a file or other sources that can be loaded via a [Resource Loader](https://github.com/SirusDoma/Genode/wiki/IO#loading-a-resource). In these cases, you can register your scene via the `Register` overload that accepts a scene deserializer function with the `Gx::ResourceContext` parameter.
@@ -435,7 +496,7 @@ director.Register<MyScene>([] (const Gx::ResourceContext& ctx)
 });
 ```
 
-> [!important]
+> [!IMPORTANT]
 > Using the default `Register` will prevent the scene header from using class forwarding of its dependencies regardless of whether the parameter is a pointer or reference.
 > The `Gx::SceneDirector` needs to determine whether the scene is constructible via System Context. Thus, it is impossible to do so when one or more dependencies are forwarded because they're not concrete types.
 
