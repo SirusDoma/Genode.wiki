@@ -115,7 +115,7 @@ for (auto& packet : client.Poll())
 ```
 
 > [!TIP]
-> `Gx::TcpNetworkClient` pairs well with [`Gx::EventDispatcher`](https://github.com/SirusDoma/Genode/wiki/System#event-dispatcher) to dispatch polled packets to interested subscribers, keyed by an opcode or message id.
+> `Gx::TcpNetworkClient` pairs well with [`Gx::Events::EventDispatcher`](https://github.com/SirusDoma/Genode/wiki/Events#event-dispatcher) to dispatch polled packets to interested subscribers, keyed by an opcode or message id.
 
 ## Message framing
 TCP is a stream protocol with no message boundaries, so the client frames each packet with a size prefix: an unsigned integer written before the payload whose value is the total size of the packet, including the prefix itself. The receive thread reads the prefix, then reads the remaining bytes of the packet and surfaces it through `Poll()`.
