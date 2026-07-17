@@ -1,5 +1,5 @@
 # Overview
-The Genode Events module provides the framework's event dispatching mechanism, also known as a publish/subscribe pattern. Its components live in the `Gx::Events` namespace and can be included through the `<Genode/Events.hpp>` umbrella header, or individually from the `Genode/Events` directory (e.g., `<Genode/Events/EventDispatcher.hpp>`).
+The Genode Events module provides the framework's event dispatching mechanism, also known as a publish/subscribe pattern. 
 
 At the time of writing, the Events module has one core component: `Gx::Events::EventDispatcher`, along with its supporting types such as `Gx::Events::Subscriber` and `Gx::Events::EventHandler`.
 
