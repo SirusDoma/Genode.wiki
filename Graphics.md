@@ -257,8 +257,23 @@ In addition to renting, `Transfer` copies an existing `std::vector<sf::Vertex>` 
 
 `Gx::VertexSpan` is a movable, non-copyable view over its segment. It exposes an STL-style container interface (`operator[]`, `begin`/`end`, `front`/`back`, `data`, `size`, `empty`), plus `offset()` to locate the segment within the pool. Both `Gx::VertexPool` and `Gx::VertexSpan` implement `Gx::Renderable`: rendering the pool draws every vertex it holds, while rendering a span draws only its own segment, both using the primitive type of the pool.
 
+## Scoped spans
+By default, a span is not returned to the pool automatically; you own its lifetime and must call `Return` when you are done with it. Use the `Rent(size, scoped)` overload with `scoped` set to `true` to rent a scoped span instead: a scoped span returns itself to the pool when it is destroyed, following the [RAII](https://en.wikipedia.org/wiki/Resource_acquisition_is_initialization) idiom.
+
+```cpp
+{
+    // Rent a scoped span; no manual Return is needed
+    Gx::VertexSpan span = pool.Rent(6, true);
+    span[0] = sf::Vertex{{0, 0}, sf::Color::White, {0, 0}};
+    // ... use the span
+
+} // The span is destroyed here and its segment is returned to the pool automatically
+```
+
+The scoped flag travels with the span when it is moved, and the moved-from span no longer returns anything, so a scoped span can be safely stored as a member or handed off without returning its segment twice.
+
 > [!CAUTION]
-> A span is not returned to the pool automatically when it goes out of scope; you are responsible for calling `Return` when the span is no longer used. An unreturned span keeps its segment in use, and its stale vertices remain visible when the whole pool is rendered.
+> A non-scoped span keeps its segment in use until you call `Return`. If you neither return it nor rent it as scoped, the segment stays reserved and its stale vertices remain visible when the whole pool is rendered.
 
 > [!NOTE]
 > Spans address the pool by offset, so they remain valid when the pool grows. However, raw pointers and iterators obtained from a span may be invalidated whenever the pool grows; do not hold onto them across `Rent` or `Transfer` calls.
