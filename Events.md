@@ -3,6 +3,8 @@ The Genode Events module provides the framework's event dispatching mechanism, a
 
 At the time of writing, the Events module has one core component: `Gx::Events::EventDispatcher`, along with its supporting types such as `Gx::Events::Subscriber` and `Gx::Events::EventHandler`.
 
+`Gx::Events::EventDispatcher` implements `Gx::Updatable` and `Gx::Module`, so it can be installed into a `Gx::Application` as a module and driven by the application game loop. See [Dispatching the queue as a module](#dispatching-the-queue-as-a-module) for more details.
+
 # Event Dispatcher
 The `Gx::Events::EventDispatcher` class provides a keyed event dispatching mechanism. Components subscribe handlers to a key, and the dispatcher invokes those handlers whenever an event is dispatched with an equal key of the same type and a matching argument list. This allows components to communicate without holding direct references to each other.
 
@@ -163,6 +165,34 @@ private:
 
 > [!IMPORTANT]
 > Arguments enqueued as non-const lvalues of their canonical type are stored by reference and must remain valid until `DispatchQueue()` delivers the event. Anything else is copied into the queue.
+
+## Dispatching the queue as a module
+`Gx::Events::EventDispatcher` implements `Gx::Updatable`, and its `Update()` calls `DispatchQueue()`. Since it also implements `Gx::Module`, it can be installed into a `Gx::Application` as a module, which lets the application drive the queue for you: the module is updated every frame on the main thread, so the enqueued events are delivered without you calling `DispatchQueue()` manually.
+
+```cpp
+class MyGame : public Gx::Application
+{
+protected:
+    void Boot() override
+    {
+        // Install the dispatcher as a module
+        Install<Gx::Events::EventDispatcher>();
+    }
+
+    // No need to override Update just to call DispatchQueue();
+    // the application updates the installed module every frame, which dispatches the queue
+};
+
+// Elsewhere, resolve the shared dispatcher from the context and use it as usual
+Gx::Events::EventDispatcher& dispatcher = GetModule<Gx::Events::EventDispatcher>();
+```
+
+This is convenient when the dispatcher is shared across the game (e.g., injected into services via the [System Context](https://github.com/SirusDoma/Genode/wiki/System#context)) and its queue should be drained at a single, well-defined point each frame. See the [Modules](https://github.com/SirusDoma/Genode/wiki/System#modules) documentation for more details on installing and resolving modules.
+
+> [!NOTE]
+> Installing the dispatcher as a module only automates `DispatchQueue()`. You still call `Enqueue()` (from any thread) and `Dispatch()` (on the calling thread) yourself; only the queue delivery is bound to the module update.
+>
+> A dispatcher that is not installed as a module (e.g., one owned by a scene) is driven exactly as shown in the previous section: call `DispatchQueue()` from your own `Update()`.
 
 ## Extending the dispatcher
 `Gx::Events::EventDispatcher` exposes its internal operations as protected virtual functions (`Subscribe`, `Unsubscribe`, `Rebind`, `Publish`, and `Store`), allowing derived classes to customize how subscriptions are stored and how events are delivered, while reusing the type-erasure and matching mechanism. Destroying a dispatcher deactivates every subscriber still registered on it.
