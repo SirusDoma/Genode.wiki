@@ -152,7 +152,7 @@ protected:
 
 Note that the windowing event is for the window associated with the scene via `Gx::SceneDirector` and `Gx::Application`. If the Scene were managed by a `Gx::SceneDirector` that is not bound to a `Gx::Application` instance, these events wouldn't be triggered unless you manually propagate the event to the `Gx::SceneDirector`.
 
-In addition, you can define a custom `Initialize` function that accepts any number of parameters with any type. You can invoke this initializer function via `Gx::SceneDirector::Present`.
+In addition, you can define a custom `Initialize` function that accepts any number of parameters with any type. You can invoke this initializer function via `Gx::SceneDirector::Present`. The parameters may be copyable or move-only.
 
 ```cpp
 class MyScene : public Gx::Scene
@@ -174,9 +174,14 @@ director.Present<MyScene>("this is the message");
 > This custom `Initialize` function must use `public` modifier. Otherwise, the `Present` call will cause a compile error.  
 > The default parameterless `Initialize` function will still be called regardless of the existence of the custom initializer function. However, use only one initialize function at a time for the best maintainability.
 
+Whether the initializer can be replayed on `Dismiss` depends on the parameter types, not on how you pass them at the call site:
+
+- **Copyable parameters** are recorded in the [scene history stack](#presenting-a-scene), so the initializer is replayed with the same values when the scene is reached again via `Dismiss`. Passing them with `std::move` or as rvalue references does not change this: a copyable value is still copied into the recorded values, and `Dismiss` replays `Initialize` using that copy.
+- **Move-only parameters** (or any parameter list that contains one) are moved into `Initialize` and consumed by the call, so the initializer is not recorded in the history stack.
+
 > [!CAUTION]
-> All the parameters' values passed to the `Present` are captured and copied; it is not perfectly forwarded, and thus, all parameters must be copyable.  
-> This is because the current scene will be destroyed after calling `Present`. It makes little sense to forward objects from a scene that would soon be destroyed.
+> A move-only initializer is not replayed on `Dismiss`. When a scene that was presented with move-only parameters is reached again via `Dismiss`, it falls back to the parameterless `Initialize()`, unless you pass fresh parameters to `Dismiss<T>` explicitly.
+> This is inherent: the values were consumed the first time the initializer ran, so there is nothing left to replay.
 
 ## Context
 Each scene owns its own [System Context](https://github.com/SirusDoma/Genode/wiki/System#context). When a scene is staged by the scene director, a new scope is created from the root context (the context of the `Gx::Application` or the one managed by the `Gx::SceneDirector`), and the scene holds that scope for its entire lifetime. Use `GetContext()` to access it, or the `Require<T>()` shortcut to resolve a dependency from it directly.
@@ -530,7 +535,7 @@ director.Present<MyScene>(context);
 ```
 
 ### Present using scene initializer parameters
-if you have a scene with a custom `Initialize` function, you can pass custom parameters when calling `Present`. The parameters are captured and copied to the scene history stack when you do so.
+if you have a scene with a custom `Initialize` function, you can pass custom parameters when calling `Present`. Copyable parameters are captured and recorded in the scene history stack for replay; move-only parameters are consumed on first use and not recorded.
 
 See the [Scene Lifecycle](#lifecycle) section for more details.
 
@@ -588,6 +593,8 @@ You can return to the previous scene by calling the `Dismiss` function. When dis
 
 When the currently active scene is dismissed successfully, the previous scene will be constructed and initialized in the same manner when they're presented. For example, if the scene was presented using a custom `Gx::ResourceContext` and initializer parameters, the scene will be presented using those parameters again that were captured during the `Present<T>` call when the scene is activated via the `Dismiss` call.
 
+This replay only applies to copyable initializer parameters. As noted in the [Scene Lifecycle](#lifecycle) section, a scene presented with move-only parameters is re-initialized through the parameterless `Initialize()` on `Dismiss`, unless you supply fresh parameters via `Dismiss<T>`.
+
 Like `Present<T>`, the dismiss function has multiple overloads.
 
 ### Default dismiss overload
@@ -597,7 +604,7 @@ Call `Dismiss()` to go back to the previous scene.
 SceneDirector& director = // ...
 
 // Dismiss the current active scene and go back to the previous scene if available
-// The scene deserializer and scene initializer will be replayed with the same parameters if they were specified during `Present<T>` call
+// The scene deserializer and scene initializer will be replayed with the same parameters if they were specified during `Present<T>` call (copyable parameters only)
 director.Dismiss();
 ```
 
