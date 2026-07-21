@@ -47,6 +47,17 @@ The compiled static library is placed in the `bin` directory (override the locat
 ### Dependencies
 Genode requires `sfml-system`, `sfml-window`, `sfml-graphics`, `sfml-audio` and `sfml-network`. Unlike SFML, each module in Genode is not designed to be compiled or distributed separately. As such, omitting one of those dependencies may result in a compilation error (it is untested)
 
+### Rendering backend
+At the time of writing, upstream SFML supports only a single rendering backend, OpenGL. Genode fetches upstream SFML by default.
+
+Enable the `USE_CUSTOM_SFML` CMake option to fetch a custom SFML fork that supports multiple rendering backends instead:
+
+```shell
+cmake -B ./build -DUSE_CUSTOM_SFML=ON
+```
+
+With the fork in use, the backend can be selected at runtime via `sf::setGraphicsBackend`, and the availability of a given backend can be probed via `sf::isGraphicsBackendAvailable` before selecting it.
+
 ## Tutorials
 The following articles introduce the modules and guide you to build your game with Genode. It is strongly recommended to read those articles in the following order, from low- to high-levels of abstraction, so you can decide the right amount of abstraction and become familiar with the layers of implementations that you wish to optimize later:
 
